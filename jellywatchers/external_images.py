@@ -9,9 +9,10 @@ import time
 import urllib.parse
 import urllib.request
 
+from . import __version__
 from .config import Config
 
-USER_AGENT = "JellyWatchers/0.1 (self-hosted Jellyfin dashboard)"
+USER_AGENT = f"JellyWatchers/{__version__} (self-hosted Jellyfin dashboard)"
 TIMEOUT = 6
 MISS_TTL = 24 * 3600
 MISS_KEY = "external_person_image_miss"

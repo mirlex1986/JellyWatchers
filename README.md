@@ -8,6 +8,7 @@
   аналитика, медиатека и «Хранитель» дискового пространства — в одном Python-процессе.**
 
   <p>
+    <img alt="Version 0.2.0" src="https://img.shields.io/badge/version-0.2.0-f0a828">
     <img alt="Python 3" src="https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white">
     <img alt="Zero dependencies" src="https://img.shields.io/badge/dependencies-0-2ea44f">
     <img alt="SQLite" src="https://img.shields.io/badge/SQLite-3-003B57?logo=sqlite&logoColor=white">
@@ -427,6 +428,22 @@ deploy/
 docs/images/               превью для README
 tests/                     регрессионные тесты (unittest)
 ```
+
+## Версии и ветки
+
+Текущая стабильная версия в ветке `master` — **0.2.0**. Она хранится в
+`jellywatchers/__init__.py`, показывается в интерфейсе и отдаётся в
+`GET /api/health` (поле `version`).
+
+- `master` — стабильная версия, которая устанавливается и публикуется.
+- Новые доработки и исправления ведутся в отдельных ветках от `master`; после
+  проверки тестами ветка сливается в `master`, а версия поднимается по SemVer
+  (`0.2.0` → `0.2.1` для исправлений, `0.3.0` для новых возможностей).
+- Перед релизом версия обновляется в `jellywatchers/__init__.py`; интерфейс и
+  `/api/health` берут её из этого значения, бейдж версии в README обновляется вместе с ней.
+
+Исторически `0.1.0` — базовый дашборд статистики; `0.2.0` — автоматическая
+установка, мастер `/setup`, вход в дашборд и тайтлы в дублях актёров.
 
 ## Проверка
 

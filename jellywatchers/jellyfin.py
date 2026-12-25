@@ -7,6 +7,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
+from . import __version__
+
 
 class JellyfinError(RuntimeError):
     pass
@@ -25,7 +27,7 @@ class JellyfinClient:
             "X-Emby-Token": self.api_key,
             "Authorization": (
                 'MediaBrowser Client="JellyWatchers", Device="JellyWatchersServer", '
-                f'DeviceId="{self.device_id}", Version="0.1.0", Token="{self.api_key}"'
+                f'DeviceId="{self.device_id}", Version="{__version__}", Token="{self.api_key}"'
             ),
         }
 
@@ -37,7 +39,7 @@ class JellyfinClient:
             "Content-Type": "application/json",
             "Authorization": (
                 'MediaBrowser Client="JellyWatchers", Device="JellyWatchersServer", '
-                f'DeviceId="{self.device_id}", Version="0.1.0"'
+                f'DeviceId="{self.device_id}", Version="{__version__}"'
             ),
         }
         body = json.dumps(

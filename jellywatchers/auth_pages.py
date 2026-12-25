@@ -199,7 +199,7 @@ footer{margin-top:18px;text-align:center;color:var(--dim);font-size:12px}
       <p id="doneLink" class="hint"></p>
     </section>
   </main>
-  <footer>JellyWatchersServer · локальная статистика Jellyfin</footer>
+  <footer>JellyWatchersServer · локальная статистика Jellyfin <span id="appVersion"></span></footer>
 </div>
 <script>
 (function(){
@@ -467,6 +467,7 @@ function bind(){
 }
 async function init(){
   bind();
+  if($('appVersion')) $('appVersion').textContent=JW.app_version?' · v'+JW.app_version:'';
   $('langSelect').value=JW.selected||'auto';
   try{
     state=await request('/api/setup/state');
@@ -518,7 +519,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </head>
 <body>
 <div class="login-card">
-  <div class="brand"><span class="logo">JW</span><div><b>JellyWatchersServer</b><span>статистика Jellyfin</span></div></div>
+  <div class="brand"><span class="logo">JW</span><div><b>JellyWatchersServer</b><span>статистика Jellyfin <span id="appVersion"></span></span></div></div>
   <h1>Вход в JellyWatchersServer</h1>
   <p class="muted">Введите логин и пароль, заданные при настройке сервиса.</p>
   <form id="loginForm">
@@ -567,6 +568,7 @@ function setLanguage(value){
   }
 })();
 $('langSelect').value=JW.selected||'auto';
+if($('appVersion')) $('appVersion').textContent=JW.app_version?' · v'+JW.app_version:'';
 $('loginForm').addEventListener('submit',async function(e){
   e.preventDefault();
   const username=$('loginUser').value.trim();

@@ -185,7 +185,7 @@ def public_jellyfin_url(config, host: str = "") -> str:
 class Handler(BaseHTTPRequestHandler):
     config: Config
     store: Store
-    server_version = "JellyWatchers/0.1"
+    server_version = f"JellyWatchers/{__version__}"
     protocol_version = "HTTP/1.1"
 
     def log_message(self, fmt: str, *args) -> None:
@@ -411,6 +411,7 @@ class Handler(BaseHTTPRequestHandler):
         state = self._auth_state()
         context.update(state)
         context["auth"] = state
+        context["app_version"] = __version__
         if extra:
             context.update(extra)
         html = i18n.render_html(template, context["lang"], context)

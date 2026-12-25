@@ -717,4 +717,5 @@ EN_PHRASES = {'Нет данных': 'No data',
  'Выйти': 'Sign out',
  'Введите текущий пароль': 'Enter the current password',
  'Пароль изменён. Войдите заново…': 'Password changed. Sign in again…',
- 'Выходим…': 'Signing out…'}
+ 'Выходим…': 'Signing out…',
+ 'Тайтлы': 'Titles'}

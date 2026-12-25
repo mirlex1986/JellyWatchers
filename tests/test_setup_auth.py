@@ -15,7 +15,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from jellywatchers import auth, i18n, setup
+from jellywatchers import __version__, auth, i18n, setup
 from jellywatchers.auth_pages import LOGIN_HTML, SETUP_HTML
 from jellywatchers.config import Config
 from jellywatchers.db import Store
@@ -456,9 +456,11 @@ class HttpIntegrationTest(unittest.TestCase):
             health = http_call(port, "GET", "/api/health")
             self.assertEqual(health["status"], 200)
             self.assertTrue(health["json"]["ok"])
+            self.assertEqual(health["json"]["version"], __version__)
             page = http_call(port, "GET", "/setup", headers={"Cookie": "jw_lang=ru"})
             self.assertEqual(page["status"], 200)
             self.assertIn("Подтвердите код настройки", page["raw"].decode("utf-8"))
+            self.assertIn(f'"app_version": "{__version__}"', page["raw"].decode("utf-8"))
             state = http_call(port, "GET", "/api/setup/state")
             self.assertEqual(state["status"], 200)
             self.assertFalse(state["json"]["verified"])
@@ -562,7 +564,11 @@ class HttpIntegrationTest(unittest.TestCase):
             live = http_call(port, "GET", "/api/live")
             self.assertEqual(live["status"], 401)
             self.assertEqual(live["json"]["error_code"], "auth_required")
-            self.assertEqual(http_call(port, "GET", "/login")["status"], 200)
+            login_page = http_call(port, "GET", "/login")
+            self.assertEqual(login_page["status"], 200)
+            login_html = login_page["raw"].decode("utf-8")
+            self.assertIn(f'"app_version": "{__version__}"', login_html)
+            self.assertIn("window.JW_I18N=", login_html)
             auth_state = http_call(port, "GET", "/api/auth/state")
             self.assertEqual(auth_state["json"], {
                 "enabled": True, "authenticated": False, "user": None,
@@ -581,7 +587,12 @@ class HttpIntegrationTest(unittest.TestCase):
             session_cookie = cookie_pair(login["set_cookie"])
             self.assertTrue(session_cookie.startswith("jw_session="))
             self.assertIn("HttpOnly", login["set_cookie"])
-            self.assertEqual(http_call(port, "GET", "/", cookie=session_cookie)["status"], 200)
+            page = http_call(port, "GET", "/", cookie=session_cookie)
+            self.assertEqual(page["status"], 200)
+            page_html = page["raw"].decode("utf-8")
+            self.assertIn(f'"app_version": "{__version__}"', page_html)
+            self.assertIn('id="appVersion"', page_html)
+            self.assertIn('id="settingsVersion"', page_html)
             state = http_call(port, "GET", "/api/auth/state", cookie=session_cookie)["json"]
             self.assertTrue(state["authenticated"])
             self.assertEqual(state["user"], "alice")

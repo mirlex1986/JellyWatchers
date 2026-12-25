@@ -58,6 +58,7 @@ a{color:inherit;text-decoration:none}
 .nav-more{display:none}
 .side-foot{margin-top:auto;padding:12px 10px;border-top:1px solid var(--line);
            color:var(--muted);font-size:11px;line-height:1.6}
+.side-foot .side-ver{display:block;margin-top:6px;color:var(--dim);font-size:10px;letter-spacing:.2px}
 
 /* content */
 .main{margin-left:212px;padding:0 28px 60px;max-width:1640px}
@@ -330,6 +331,12 @@ body.library-page-on .library-page{display:block}
 .dup-card img.miss{opacity:.3}
 .dup-card .nm{font-size:12px;font-weight:600;line-height:1.3}
 .dup-card .idline{font-size:10px;color:var(--muted);word-break:break-all}
+.dup-card .duptitles{font-size:10px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}
+.dup-card .duptitles b{color:var(--text);font-weight:600}
+.dup-card details.duptitles summary{cursor:pointer}
+.dup-card .duptitles-more{color:var(--accent);font-weight:700;white-space:nowrap}
+.dup-card .duptitles-list{margin-top:5px;padding-top:5px;border-top:1px solid var(--line);
+  display:flex;flex-direction:column;gap:2px;max-height:120px;overflow:auto}
 .dup-card label{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
 .dup-card label input{accent-color:var(--accent)}
 .dup-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
@@ -765,7 +772,7 @@ select{background:var(--panel);color:var(--text);border:1px solid var(--line);bo
     <button class="nav-btn nav-more" onclick="openMore()"><i>⋯</i> Ещё</button>
     <button class="nav-btn nav-settings" onclick="openSettings()"><i>⚙</i> Настройки</button>
   </nav>
-  <div class="side-foot">Jellyfin<br><span id="sideInfo">—</span></div>
+  <div class="side-foot">Jellyfin<br><span id="sideInfo">—</span><span class="side-ver" id="appVersion"></span></div>
 </aside>
 
 <main class="main">
@@ -1157,6 +1164,7 @@ select{background:var(--panel);color:var(--text);border:1px solid var(--line);bo
         <tbody id="backupRows"></tbody>
       </table>
       <a class="settings-note hidden" id="backupDownload" href="/api/backup/download" download>скачать последнюю копию</a>
+      <div class="settings-note" id="settingsVersion" style="margin-top:18px"></div>
     </div>
   </div>
 </div>
@@ -1166,6 +1174,11 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const JW=window.JW_I18N||{lang:'ru',selected:'auto',status:''};
 const LANG=JW.lang==='en'?'en':'ru';
+function renderAppVersion(){
+  const label='JellyWatchers'+(JW.app_version?' v'+JW.app_version:'');
+  if($('appVersion'))$('appVersion').textContent=label;
+  if($('settingsVersion'))$('settingsVersion').textContent=label;
+}
 (function(){
   let saved=null;
   try{saved=localStorage.getItem('jw_lang_v1')}catch(e){}
@@ -1497,10 +1510,12 @@ function renderServer(d){
   const host=d||{},mem=host.memory||{},jf=host.jellyfin||{},vols=host.volumes||[];
   const load=(host.load||[]).map(x=>Number(x).toFixed(2)).join(' · ');
   const jfNote=[jf.version,jf.name].filter(Boolean).join(' · ')||'—';
+  const appVer=JW.app_version?'v'+JW.app_version:'';
   const cards=[
     ['Хост',fmtUptime(host.host_uptime_seconds),host.hostname||'—'],
     ['Jellyfin',fmtUptime(host.jellyfin_uptime_seconds),jfNote],
-    ['JellyWatchers',fmtUptime(host.jellywatchers_uptime_seconds),load?`load ${load}`:'сервис статистики'],
+    ['JellyWatchers',fmtUptime(host.jellywatchers_uptime_seconds),
+      [appVer,load?`load ${load}`:'сервис статистики'].filter(Boolean).join(' · ')],
     ['Память',mem.total?`${fmtBytes(mem.used)} / ${fmtBytes(mem.total)}`:'—',
       mem.total?`доступно ${fmtBytes(mem.available)}`:'нет данных'],
   ];
@@ -2255,7 +2270,12 @@ function dupGroupHtml(g,i){
         .map(p=>`<span class="dup-count">${esc(p.provider)}: ${esc(p.value)}</span>`).join('')}
       <span class="dup-count">${members.length} записей</span></div>
     ${reasons?`<div class="dup-reasons">${reasons}</div>`:''}
-    <div class="dup-cards">${members.map((p,j)=>`<div class="dup-card" data-pid="${esc(p.id)}">
+    <div class="dup-cards">${members.map((p,j)=>{
+      const titles=(Array.isArray(p.titles)?p.titles:[]).filter(t=>typeof t==='string'&&t.trim());
+      const titlesHtml=!titles.length?'':titles.length<=3
+        ?`<div class="duptitles"><b>Тайтлы:</b> ${titles.map(t=>esc(t)).join(', ')}</div>`
+        :`<details class="duptitles"><summary><b>Тайтлы:</b> ${titles.slice(0,2).map(t=>esc(t)).join(', ')} <span class="duptitles-more">+${titles.length-2}</span></summary><div class="duptitles-list">${titles.map(t=>`<div>${esc(t)}</div>`).join('')}</div></details>`;
+      return `<div class="dup-card" data-pid="${esc(p.id)}">
       <img src="${personImg(p.id)}" ${missing} alt="">
       <div class="nm">${esc(p.name)}</div>
       <div class="idline">${[
@@ -2263,10 +2283,11 @@ function dupGroupHtml(g,i){
         p.tmdb_id?`TMDb ${esc(p.tmdb_id)}`:'',
         p.tvdb_id?`TVDB ${esc(p.tvdb_id)}`:'',
       ].filter(Boolean).join(' · ')}</div>
+      ${titlesHtml}
       <label><input type="radio" name="primary-${i}" ${j===0?'checked':''} onchange="markPrimary(this)"> оставить основным</label>
       <label><input type="checkbox" ${p.ignored?'checked':''}
         onchange="toggleIgnore('${esc(p.id)}',this.checked)"> не учитывать</label>
-    </div>`).join('')}</div>
+    </div>`}).join('')}</div>
     <div class="dup-actions"><button class="linkbtn" onclick="mergeGroup(this.closest('.dup-group'))">Объединить</button></div>
   </div>`;
 }
@@ -2825,7 +2846,7 @@ const obs=new IntersectionObserver(es=>{
   if(a)document.querySelector('.topbar h1').textContent=a.lastChild.textContent.trim();
 },{rootMargin:'-20% 0px -70% 0px'});
 order.forEach(id=>obs.observe($(id)));
-applyTheme(_theme);renderSettings();renderLanguageSettings();applyBlocks();syncDeletedChecks();
+applyTheme(_theme);renderSettings();renderLanguageSettings();renderAppVersion();applyBlocks();syncDeletedChecks();
 if(location.pathname==='/actors'){
   document.body.classList.add('actors-page-on');
   loadDuplicates();

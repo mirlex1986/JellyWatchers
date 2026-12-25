@@ -151,6 +151,50 @@ def scan_people(store, client, *, force: bool = False,
     return len(people)
 
 
+def _person_titles(store, person_ids: set[str]) -> dict[str, list[str]]:
+    """Названия тайтлов, где встречается персона (эпизоды — по названию сериала).
+
+    Учитываются и каталог медиатеки, и элементы из истории просмотров.
+    Удалённые из Jellyfin элементы пропускаются; повторы и разные эпизоды
+    одного сериала схлопываются в одно название.
+    """
+    if not person_ids:
+        return {}
+    found: dict[str, set[str]] = {}
+    ids = sorted(person_ids)
+    catalog_sql = (
+        "SELECT cp.person_id AS person_id, "
+        "CASE WHEN ci.type IN ('Episode','Season') "
+        "AND TRIM(COALESCE(ci.series_name,'')) <> '' "
+        "THEN TRIM(ci.series_name) ELSE TRIM(ci.name) END AS title "
+        "FROM catalog_people cp JOIN catalog_items ci ON ci.id=cp.item_id "
+        "WHERE cp.person_id IN ({marks}) AND COALESCE(ci.missing,0)=0 "
+        "AND TRIM(COALESCE(ci.name,'')) <> ''"
+    )
+    history_sql = (
+        "SELECT ip.person_id AS person_id, "
+        "CASE WHEN i.type IN ('Episode','Season') "
+        "AND TRIM(COALESCE(i.series_name,'')) <> '' "
+        "THEN TRIM(i.series_name) ELSE TRIM(i.name) END AS title "
+        "FROM item_people ip JOIN items i ON i.id=ip.item_id "
+        "WHERE ip.person_id IN ({marks}) AND ip.type='Actor' "
+        "AND COALESCE(i.missing,0)=0 AND TRIM(COALESCE(i.name,'')) <> ''"
+    )
+    for offset in range(0, len(ids), 400):
+        chunk = ids[offset:offset + 400]
+        marks = ",".join("?" for _ in chunk)
+        for sql in (catalog_sql, history_sql):
+            for row in store.query(sql.format(marks=marks), tuple(chunk)):
+                person_id = str(row["person_id"] or "")
+                title = str(row["title"] or "").strip()
+                if person_id and title:
+                    found.setdefault(person_id, set()).add(title)
+    return {
+        person_id: sorted(titles, key=lambda title: (title.casefold(), title))
+        for person_id, titles in found.items()
+    }
+
+
 def find_duplicates(store, alias_map: dict[str, str]) -> list[dict]:
     """Группы персон с общим IMDb/TMDb/TVDB или похожим именем.
 
@@ -276,6 +320,18 @@ def find_duplicates(store, alias_map: dict[str, str]) -> list[dict]:
     components: dict[str, list[dict]] = {}
     for item in items:
         components.setdefault(find(item["id"]), []).append(item)
+
+    duplicate_members = [
+        member
+        for members in components.values()
+        if len(members) >= 2
+        for member in members
+    ]
+    titles_by_person = _person_titles(
+        store, {str(member["id"]) for member in duplicate_members}
+    )
+    for member in duplicate_members:
+        member["titles"] = titles_by_person.get(str(member["id"]), [])
 
     result = []
     for members in components.values():

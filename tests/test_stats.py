@@ -954,6 +954,88 @@ class ActorDuplicateTest(unittest.TestCase):
         self.assertEqual(groups[0]["confidence_tone"], "medium")
         self.assertIn("имена похожи на 85%", groups[0]["reasons"])
 
+    def test_duplicate_members_include_titles_from_catalog_and_history(self):
+        for person_id, name, imdb in (
+            ("p1", "Javier Bardem", "nm0000849"),
+            ("p2", "Хавьер Бардем", "nm0000849"),
+        ):
+            self.store.execute(
+                "INSERT INTO people(id,name,image_tag) VALUES(?,?,'')",
+                (person_id, name),
+            )
+            self.store.execute(
+                "INSERT INTO person_provider_ids(person_id,imdb_id) VALUES(?,?)",
+                (person_id, imdb),
+            )
+
+        def catalog_item(item_id, name, item_type="Movie", series_id=None,
+                         series_name=None, missing=0):
+            self.store.execute(
+                "INSERT INTO catalog_items(id,name,type,series_id,series_name,"
+                "missing,updated_at) VALUES(?,?,?,?,?,?,?)",
+                (item_id, name, item_type, series_id, series_name, missing,
+                 "2026-01-01T00:00:00Z"),
+            )
+
+        def history_item(item_id, name, item_type="Movie", series_id=None,
+                         series_name=None, missing=0):
+            self.store.execute(
+                "INSERT INTO items(id,name,type,series_id,series_name,missing,updated_at) "
+                "VALUES(?,?,?,?,?,?,?)",
+                (item_id, name, item_type, series_id, series_name, missing,
+                 "2026-01-01T00:00:00Z"),
+            )
+
+        def tag_catalog(item_id, person_id):
+            self.store.execute(
+                "INSERT INTO catalog_people(item_id,person_id,name) VALUES(?,?,?)",
+                (item_id, person_id, person_id),
+            )
+
+        def tag_history(item_id, person_id, kind="Actor"):
+            self.store.execute(
+                "INSERT INTO item_people(item_id,person_id,name,type) VALUES(?,?,?,?)",
+                (item_id, person_id, person_id, kind),
+            )
+
+        # Каталог: фильм, сериал и два эпизода одного сериала.
+        catalog_item("cm1", "Фильм из каталога")
+        tag_catalog("cm1", "p1")
+        tag_catalog("cm1", "p2")
+        catalog_item("cs1", "Сериал из каталога", "Series")
+        tag_catalog("cs1", "p1")
+        catalog_item("ce1", "Серия 1", "Episode", "cs1", "Сериал из каталога")
+        tag_catalog("ce1", "p1")
+        catalog_item("ce2", "Серия 2", "Episode", "cs1", "Сериал из каталога")
+        tag_catalog("ce2", "p1")
+        catalog_item("cm_missing", "Удалённый фильм", missing=1)
+        tag_catalog("cm_missing", "p1")
+
+        # История: фильм, эпизоды сериала, дубль названия и удалённый элемент.
+        history_item("hm1", "Фильм из истории")
+        tag_history("hm1", "p1")
+        history_item("hm_dup", "Фильм из каталога")
+        tag_history("hm_dup", "p1")
+        history_item("he1", "Серия 1", "Episode", "hs1", "Сериал из истории")
+        tag_history("he1", "p2")
+        history_item("he2", "Серия 2", "Episode", "hs1", "Сериал из истории")
+        tag_history("he2", "p2")
+        history_item("hm_missing", "Удалённый из истории", missing=1)
+        tag_history("hm_missing", "p1")
+        tag_history("hm_dup", "p1", kind="Director")
+
+        groups = people.find_duplicates(self.store, {})
+        self.assertEqual(len(groups), 1)
+        members = {p["id"]: p for p in groups[0]["people"]}
+        self.assertEqual(
+            members["p1"]["titles"],
+            ["Сериал из каталога", "Фильм из истории", "Фильм из каталога"],
+        )
+        self.assertEqual(
+            members["p2"]["titles"],
+            ["Сериал из истории", "Фильм из каталога"],
+        )
+
     def test_scan_interval_is_clamped_and_persisted(self):
         self.assertEqual(people.set_scan_interval_hours(self.store, 72), 72)
         self.assertEqual(people.scan_interval_hours(self.store), 72)
