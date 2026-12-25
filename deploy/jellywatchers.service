@@ -1,0 +1,16 @@
+[Unit]
+Description=JellyWatchersServer — статистика Jellyfin
+After=network-online.target jellyfin.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/jellywatchers
+EnvironmentFile=%h/.config/jellywatchers.env
+ExecStart=/usr/bin/python3 %h/jellywatchers/run.py
+Restart=always
+RestartSec=5
+SyslogIdentifier=jellywatchers
+
+[Install]
+WantedBy=default.target

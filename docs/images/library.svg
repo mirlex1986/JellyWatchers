@@ -1,0 +1,279 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="830" viewBox="0 0 1440 830" role="img" aria-labelledby="title desc">
+  <title id="title">Медиатека JellyWatchersServer</title>
+  <desc id="desc">Демонстрационное превью каталога медиатеки с поиском, фильтрами, постерами и статусом просмотра.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b0e14"/>
+      <stop offset="1" stop-color="#0d131c"/>
+    </linearGradient>
+    <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7be4f"/>
+      <stop offset="1" stop-color="#df8c12"/>
+    </linearGradient>
+    <linearGradient id="p1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b5278"/><stop offset="1" stop-color="#0e1b2b"/></linearGradient>
+    <linearGradient id="p2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#74451b"/><stop offset="1" stop-color="#26160a"/></linearGradient>
+    <linearGradient id="p3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a2d76"/><stop offset="1" stop-color="#160f27"/></linearGradient>
+    <linearGradient id="p4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d5a50"/><stop offset="1" stop-color="#0b1f1c"/></linearGradient>
+    <linearGradient id="p5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f4f7a"/><stop offset="1" stop-color="#0a1b2c"/></linearGradient>
+    <linearGradient id="p6" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a332f"/><stop offset="1" stop-color="#281110"/></linearGradient>
+    <linearGradient id="p7" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f5a21"/><stop offset="1" stop-color="#1a1f0c"/></linearGradient>
+    <style>
+      .f { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+      .muted { fill: #8493a8; }
+      .dim { fill: #66768b; }
+      .panel { fill: #131a24; stroke: #222d3c; }
+      .field { fill: #151d29; stroke: #283446; }
+      .poster-text { font-weight: 800; fill: #ffffff; fill-opacity: 0.9; letter-spacing: 0.4; }
+    </style>
+  </defs>
+
+  <rect width="1440" height="830" fill="url(#bg)"/>
+
+  <!-- Sidebar -->
+  <rect x="0" y="0" width="216" height="830" fill="#10151d"/>
+  <line x1="216" y1="0" x2="216" y2="830" stroke="#1e2733"/>
+  <g class="f">
+    <rect x="22" y="22" width="36" height="36" rx="10" fill="url(#amber)"/>
+    <text x="30" y="46" fill="#181108" font-size="13" font-weight="800">JW</text>
+    <text x="68" y="39" fill="#e8edf5" font-size="14" font-weight="800">JellyWatchers</text>
+    <text x="68" y="55" fill="#6f7f94" font-size="10">статистика Jellyfin</text>
+
+    <text x="24" y="100" fill="#5f6f84" font-size="9.5" font-weight="700" letter-spacing="1.4">МЕНЮ</text>
+    <rect x="30" y="128" width="10" height="10" rx="2" fill="none" stroke="#4d5d72"/>
+    <text x="54" y="137.5" fill="#93a2b6" font-size="12.5">Обзор</text>
+    <rect x="30" y="161" width="10" height="10" rx="3" fill="none" stroke="#4d5d72"/>
+    <text x="54" y="172" fill="#93a2b6" font-size="12.5">Сейчас играет</text>
+    <rect x="30" y="199" width="10" height="10" rx="2" fill="none" stroke="#4d5d72"/>
+    <text x="54" y="210" fill="#93a2b6" font-size="12.5">История</text>
+    <circle cx="35" cy="250" r="4.5" fill="none" stroke="#4d5d72"/>
+    <text x="54" y="254" fill="#93a2b6" font-size="12.5">Люди</text>
+
+    <rect x="14" y="268" width="188" height="38" rx="10" fill="#1a222e" stroke="#2a3647"/>
+    <rect x="30" y="282" width="10" height="10" rx="2" fill="#f0a828"/>
+    <text x="54" y="291.5" fill="#f2f6fb" font-size="12.5" font-weight="700">Медиатека</text>
+    <circle cx="184" cy="287" r="3" fill="#f0a828"/>
+
+    <circle cx="35" cy="330" r="5" fill="none" stroke="#4d5d72"/>
+    <text x="54" y="334" fill="#93a2b6" font-size="12.5">Актёры</text>
+    <rect x="30" y="355" width="10" height="10" rx="2" fill="none" stroke="#4d5d72"/>
+    <text x="54" y="366" fill="#93a2b6" font-size="12.5">Сервер</text>
+    <line x1="24" y1="404" x2="192" y2="404" stroke="#1e2733"/>
+    <text x="24" y="432" fill="#5f6f84" font-size="9.5" font-weight="700" letter-spacing="1.4">СИСТЕМА</text>
+    <text x="24" y="463" fill="#93a2b6" font-size="12">Настройки</text>
+    <text x="24" y="497" fill="#93a2b6" font-size="12">Резервные копии</text>
+
+    <rect x="16" y="708" width="184" height="100" rx="12" fill="#131a24" stroke="#222d3c"/>
+    <text x="30" y="733" fill="#8493a8" font-size="10">Каталог</text>
+    <text x="30" y="760" fill="#e8edf5" font-size="19" font-weight="800">154</text>
+    <text x="78" y="760" fill="#8493a8" font-size="10.5">тайтла</text>
+    <text x="30" y="786" fill="#6f7f94" font-size="10">237 эпизодов · 2 библиотеки</text>
+  </g>
+
+  <!-- Main -->
+  <g class="f">
+    <text x="244" y="48" fill="#eef3fa" font-size="26" font-weight="800">Медиатека</text>
+    <text x="244" y="70" class="muted" font-size="11.5">Каталог Jellyfin: что есть в библиотеке и кто это смотрел</text>
+    <rect x="1290" y="26" width="114" height="32" rx="8" fill="#151d29" stroke="#283446"/>
+    <text x="1304" y="46" fill="#c9d5e4" font-size="11">← На главную</text>
+
+    <!-- Tabs -->
+    <rect x="244" y="90" width="154" height="36" rx="10" fill="#1a222e" stroke="#2a3647"/>
+    <text x="262" y="113" fill="#eef3fa" font-size="11.5" font-weight="700">Медиатека</text>
+    <rect x="406" y="90" width="132" height="36" rx="10" fill="#151d29" stroke="#232e3d"/>
+    <text x="426" y="113" fill="#8493a8" font-size="11.5">Хранитель</text>
+
+    <!-- Summary chips -->
+    <g font-size="10.5">
+      <rect x="244" y="144" width="92" height="30" rx="15" fill="#1a222e" stroke="#2f3b4c"/>
+      <text x="260" y="163" fill="#e8edf5" font-weight="700">Все</text>
+      <text x="290" y="163" fill="#c1cedd">154</text>
+
+      <rect x="346" y="144" width="126" height="30" rx="15" fill="#142b23" stroke="#245642"/>
+      <text x="362" y="163" fill="#9be3bb" font-weight="600">Смотрели</text>
+      <text x="428" y="163" fill="#d9f3e4" font-weight="700">83</text>
+
+      <rect x="482" y="144" width="128" height="30" rx="15" fill="#151d29" stroke="#2b3646"/>
+      <text x="498" y="163" fill="#b8c6d7">Не смотрели</text>
+      <text x="576" y="163" fill="#e8edf5" font-weight="700">71</text>
+
+      <rect x="620" y="144" width="148" height="30" rx="15" fill="#151d29" stroke="#2b3646"/>
+      <text x="636" y="163" fill="#b8c6d7">Один зритель</text>
+      <text x="720" y="163" fill="#e8edf5" font-weight="700">72</text>
+
+      <rect x="778" y="144" width="112" height="30" rx="15" fill="#1a222e" stroke="#2f3b4c"/>
+      <text x="794" y="163" fill="#b8c6d7">Давно</text>
+      <text x="838" y="163" fill="#e8edf5" font-weight="700">44</text>
+
+      <rect x="900" y="144" width="122" height="30" rx="15" fill="#1a222e" stroke="#2f3b4c"/>
+      <text x="916" y="163" fill="#b8c6d7">Недавние</text>
+      <text x="982" y="163" fill="#e8edf5" font-weight="700">31</text>
+    </g>
+
+    <!-- Toolbar -->
+    <rect x="244" y="190" width="1160" height="50" rx="11" class="panel"/>
+    <rect x="258" y="201" width="220" height="28" rx="7" class="field"/>
+    <circle cx="274" cy="215" r="4.5" fill="none" stroke="#7d8da3" stroke-width="1.5"/>
+    <line x1="277.5" y1="218.5" x2="281" y2="222" stroke="#7d8da3" stroke-width="1.5" stroke-linecap="round"/>
+    <text x="290" y="219" fill="#6f7f94" font-size="10.5">Поиск по названию…</text>
+
+    <rect x="488" y="201" width="128" height="28" rx="7" class="field"/>
+    <text x="500" y="219" fill="#b8c6d7" font-size="10.5">Все пользователи</text>
+    <path d="M600 213 l4 4 4 -4" fill="none" stroke="#7d8da3" stroke-width="1.4" stroke-linecap="round"/>
+
+    <rect x="626" y="201" width="112" height="28" rx="7" class="field"/>
+    <text x="638" y="219" fill="#b8c6d7" font-size="10.5">Фильмы и сериалы</text>
+    <path d="M724 213 l4 4 4 -4" fill="none" stroke="#7d8da3" stroke-width="1.4" stroke-linecap="round"/>
+
+    <rect x="748" y="201" width="110" height="28" rx="7" class="field"/>
+    <text x="760" y="219" fill="#b8c6d7" font-size="10.5">Все библиотеки</text>
+    <path d="M844 213 l4 4 4 -4" fill="none" stroke="#7d8da3" stroke-width="1.4" stroke-linecap="round"/>
+
+    <rect x="868" y="201" width="90" height="28" rx="7" class="field"/>
+    <text x="880" y="219" fill="#b8c6d7" font-size="10.5">Все жанры</text>
+    <path d="M942 213 l4 4 4 -4" fill="none" stroke="#7d8da3" stroke-width="1.4" stroke-linecap="round"/>
+
+    <rect x="968" y="201" width="84" height="28" rx="7" class="field"/>
+    <text x="980" y="219" fill="#b8c6d7" font-size="10.5">Все годы</text>
+    <path d="M1036 213 l4 4 4 -4" fill="none" stroke="#7d8da3" stroke-width="1.4" stroke-linecap="round"/>
+
+    <rect x="1062" y="201" width="146" height="28" rx="7" class="field"/>
+    <text x="1074" y="219" fill="#b8c6d7" font-size="10.5">Сначала новые</text>
+    <path d="M1192 213 l4 4 4 -4" fill="none" stroke="#7d8da3" stroke-width="1.4" stroke-linecap="round"/>
+
+    <text x="1222" y="220" class="dim" font-size="10">Найдено: 154</text>
+
+    <!-- Poster grid: 7 columns x 2 rows -->
+    <!-- Row 1: y=262 h=196 w=142; gap 18; x=244,404,564,724,884,1044,1204 -->
+    <g>
+      <!-- 1 -->
+      <rect x="244" y="262" width="142" height="196" rx="10" fill="url(#p1)"/>
+      <circle cx="352" cy="290" r="18" fill="#f6cb78" opacity="0.55"/>
+      <path d="M244 420 L292 366 L328 394 L360 356 L386 386 L386 448 Q386 458 376 458 L254 458 Q244 458 244 448 Z" fill="#16314c"/>
+      <text x="288" y="330" class="poster-text" font-size="36">СВ</text>
+      <rect x="334" y="272" width="42" height="20" rx="10" fill="#173c2c" stroke="#2e6b51"/>
+      <text x="343" y="286" fill="#83e3b2" font-size="9" font-weight="700">Смотрел</text>
+      <text x="244" y="480" fill="#e8edf5" font-size="12" font-weight="700">Северный ветер</text>
+      <text x="244" y="497" class="dim" font-size="10">2023 · Фильм · Драма</text>
+
+      <!-- 2 -->
+      <rect x="404" y="262" width="142" height="196" rx="10" fill="url(#p2)"/>
+      <circle cx="492" cy="332" r="28" fill="#f0a828" opacity="0.3"/>
+      <path d="M404 420 L450 376 L480 396 L520 352 L546 380 L546 448 Q546 458 536 458 L414 458 Q404 458 404 448 Z" fill="#3d2410"/>
+      <text x="450" y="334" class="poster-text" font-size="36">ГО</text>
+      <rect x="494" y="272" width="42" height="20" rx="10" fill="#173c2c" stroke="#2e6b51"/>
+      <text x="503" y="286" fill="#83e3b2" font-size="9" font-weight="700">Смотрел</text>
+      <text x="404" y="480" fill="#e8edf5" font-size="12" font-weight="700">Городские огни</text>
+      <text x="404" y="497" class="dim" font-size="10">2022 · Фильм · Комедия</text>
+
+      <!-- 3 -->
+      <rect x="564" y="262" width="142" height="196" rx="10" fill="url(#p3)"/>
+      <path d="M564 386 L604 332 L634 360 L676 304 L706 342 L706 448 Q706 458 696 458 L574 458 Q564 458 564 448 Z" fill="#2b1a4b"/>
+      <circle cx="654" cy="302" r="16" fill="#c4a7ff" opacity="0.55"/>
+      <text x="612" y="330" class="poster-text" font-size="36">СЛ</text>
+      <rect x="654" y="272" width="42" height="20" rx="10" fill="#3d2f14" stroke="#725721"/>
+      <text x="661" y="286" fill="#f1c76e" font-size="9" font-weight="700">Начат</text>
+      <text x="564" y="480" fill="#e8edf5" font-size="12" font-weight="700">Тихий океан</text>
+      <text x="564" y="497" class="dim" font-size="10">2024 · Сериал · 8 серий</text>
+
+      <!-- 4 -->
+      <rect x="724" y="262" width="142" height="196" rx="10" fill="url(#p4)"/>
+      <circle cx="814" cy="316" r="22" fill="#64d7bf" opacity="0.35"/>
+      <path d="M724 432 L766 386 L800 410 L838 372 L866 400 L866 448 Q866 458 856 458 L734 458 Q724 458 724 448 Z" fill="#123a32"/>
+      <text x="773" y="336" class="poster-text" font-size="36">ЭГ</text>
+      <rect x="814" y="272" width="42" height="20" rx="10" fill="#173c2c" stroke="#2e6b51"/>
+      <text x="823" y="286" fill="#83e3b2" font-size="9" font-weight="700">Смотрел</text>
+      <text x="724" y="480" fill="#e8edf5" font-size="12" font-weight="700">Эхо гор</text>
+      <text x="724" y="497" class="dim" font-size="10">2021 · Фильм · Триллер</text>
+
+      <!-- 5 -->
+      <rect x="884" y="262" width="142" height="196" rx="10" fill="url(#p5)"/>
+      <path d="M884 408 L924 360 L954 384 L996 338 L1026 370 L1026 448 Q1026 458 1016 458 L894 458 Q884 458 884 448 Z" fill="#12324f"/>
+      <circle cx="978" cy="300" r="15" fill="#bfe6ff" opacity="0.65"/>
+      <text x="927" y="332" class="poster-text" font-size="36">ПС</text>
+      <rect x="884" y="272" width="98" height="20" rx="10" fill="#3d1d1d" stroke="#743838"/>
+      <text x="893" y="286" fill="#ffb0b0" font-size="9" font-weight="700">Нет в медиатеке</text>
+      <text x="884" y="480" fill="#e8edf5" font-size="12" font-weight="700">Полярная станция</text>
+      <text x="884" y="497" class="dim" font-size="10">2023 · Фильм · Драма</text>
+
+      <!-- 6 -->
+      <rect x="1044" y="262" width="142" height="196" rx="10" fill="url(#p6)"/>
+      <circle cx="1134" cy="328" r="24" fill="#ffb36b" opacity="0.35"/>
+      <path d="M1044 426 L1090 378 L1120 402 L1160 358 L1186 390 L1186 448 Q1186 458 1176 458 L1054 458 Q1044 458 1044 448 Z" fill="#431b18"/>
+      <text x="1093" y="334" class="poster-text" font-size="36">СБ</text>
+      <text x="1044" y="480" fill="#e8edf5" font-size="12" font-weight="700">Солнечный берег</text>
+      <text x="1044" y="497" class="dim" font-size="10">2020 · Фильм · Мелодрама</text>
+
+      <!-- 7 -->
+      <rect x="1204" y="262" width="142" height="196" rx="10" fill="url(#p7)"/>
+      <circle cx="1294" cy="316" r="20" fill="#d7df82" opacity="0.35"/>
+      <path d="M1204 430 L1248 390 L1280 410 L1320 366 L1346 394 L1346 448 Q1346 458 1336 458 L1214 458 Q1204 458 1204 448 Z" fill="#2a3012"/>
+      <text x="1253" y="334" class="poster-text" font-size="36">НЭ</text>
+      <rect x="1294" y="272" width="42" height="20" rx="10" fill="#173c2c" stroke="#2e6b51"/>
+      <text x="1303" y="286" fill="#83e3b2" font-size="9" font-weight="700">Смотрел</text>
+      <text x="1204" y="480" fill="#e8edf5" font-size="12" font-weight="700">Ночной экспресс</text>
+      <text x="1204" y="497" class="dim" font-size="10">2019 · Фильм · Детектив</text>
+
+      <!-- Row 2: y=538; titles y=756/773 -->
+      <rect x="244" y="538" width="142" height="196" rx="10" fill="url(#p3)"/>
+      <circle cx="334" cy="600" r="22" fill="#b9a0ff" opacity="0.35"/>
+      <path d="M244 702 L290 652 L322 676 L360 634 L386 660 L386 724 Q386 734 376 734 L254 734 Q244 734 244 724 Z" fill="#241739"/>
+      <text x="293" y="608" class="poster-text" font-size="36">СК</text>
+      <text x="244" y="756" fill="#e8edf5" font-size="12" font-weight="700">Сад камней</text>
+      <text x="244" y="773" class="dim" font-size="10">2022 · Фильм · Драма</text>
+
+      <rect x="404" y="538" width="142" height="196" rx="10" fill="url(#p4)"/>
+      <circle cx="494" cy="598" r="24" fill="#7de6c8" opacity="0.3"/>
+      <path d="M404 710 L452 660 L484 684 L520 644 L546 670 L546 724 Q546 734 536 734 L414 734 Q404 734 404 724 Z" fill="#0e342c"/>
+      <text x="453" y="608" class="poster-text" font-size="36">ВП</text>
+      <rect x="494" y="548" width="42" height="20" rx="10" fill="#173c2c" stroke="#2e6b51"/>
+      <text x="503" y="562" fill="#83e3b2" font-size="9" font-weight="700">Смотрел</text>
+      <text x="404" y="756" fill="#e8edf5" font-size="12" font-weight="700">Ветер перемен</text>
+      <text x="404" y="773" class="dim" font-size="10">2018 · Фильм · Комедия</text>
+
+      <rect x="564" y="538" width="142" height="196" rx="10" fill="url(#p1)"/>
+      <circle cx="654" cy="612" r="20" fill="#96c9ff" opacity="0.35"/>
+      <path d="M564 704 L612 660 L644 680 L678 646 L706 674 L706 724 Q706 734 696 734 L574 734 Q564 734 564 724 Z" fill="#122a43"/>
+      <text x="612" y="620" class="poster-text" font-size="36">ДО</text>
+      <rect x="654" y="548" width="42" height="20" rx="10" fill="#3d2f14" stroke="#725721"/>
+      <text x="661" y="562" fill="#f1c76e" font-size="9" font-weight="700">Начат</text>
+      <text x="564" y="756" fill="#e8edf5" font-size="12" font-weight="700">Дом у озера</text>
+      <text x="564" y="773" class="dim" font-size="10">2021 · Сериал · 6 серий</text>
+
+      <rect x="724" y="538" width="142" height="196" rx="10" fill="url(#p2)"/>
+      <circle cx="814" cy="604" r="24" fill="#ffca7a" opacity="0.35"/>
+      <path d="M724 706 L770 662 L802 686 L840 650 L866 678 L866 724 Q866 734 856 734 L734 734 Q724 734 724 724 Z" fill="#3b2210"/>
+      <text x="773" y="612" class="poster-text" font-size="36">ЗС</text>
+      <rect x="814" y="548" width="42" height="20" rx="10" fill="#173c2c" stroke="#2e6b51"/>
+      <text x="823" y="562" fill="#83e3b2" font-size="9" font-weight="700">Смотрел</text>
+      <text x="724" y="756" fill="#e8edf5" font-size="12" font-weight="700">Звёздная пыль</text>
+      <text x="724" y="773" class="dim" font-size="10">2024 · Фильм · Фантастика</text>
+
+      <rect x="884" y="538" width="142" height="196" rx="10" fill="url(#p6)"/>
+      <circle cx="974" cy="600" r="22" fill="#ffad8b" opacity="0.35"/>
+      <path d="M884 712 L930 668 L962 690 L1000 654 L1026 680 L1026 724 Q1026 734 1016 734 L894 734 Q884 734 884 724 Z" fill="#3d1816"/>
+      <text x="933" y="608" class="poster-text" font-size="36">ОК</text>
+      <text x="884" y="756" fill="#e8edf5" font-size="12" font-weight="700">Остров кошек</text>
+      <text x="884" y="773" class="dim" font-size="10">2020 · Фильм · Семейный</text>
+
+      <rect x="1044" y="538" width="142" height="196" rx="10" fill="url(#p5)"/>
+      <circle cx="1134" cy="606" r="21" fill="#9dd7ff" opacity="0.35"/>
+      <path d="M1044 708 L1090 664 L1122 686 L1160 650 L1186 676 L1186 724 Q1186 734 1176 734 L1054 734 Q1044 734 1044 724 Z" fill="#0e2a42"/>
+      <text x="1093" y="614" class="poster-text" font-size="36">ТМ</text>
+      <rect x="1134" y="548" width="42" height="20" rx="10" fill="#173c2c" stroke="#2e6b51"/>
+      <text x="1143" y="562" fill="#83e3b2" font-size="9" font-weight="700">Смотрел</text>
+      <text x="1044" y="756" fill="#e8edf5" font-size="12" font-weight="700">Трое в масках</text>
+      <text x="1044" y="773" class="dim" font-size="10">2023 · Сериал · 10 серий</text>
+
+      <rect x="1204" y="538" width="142" height="196" rx="10" fill="url(#p7)"/>
+      <circle cx="1294" cy="596" r="23" fill="#d5df7f" opacity="0.3"/>
+      <path d="M1204 710 L1250 666 L1282 688 L1320 652 L1346 678 L1346 724 Q1346 734 1336 734 L1214 734 Q1204 734 1204 724 Z" fill="#252a0f"/>
+      <text x="1253" y="604" class="poster-text" font-size="36">ПП</text>
+      <rect x="1294" y="548" width="42" height="20" rx="10" fill="#3d2f14" stroke="#725721"/>
+      <text x="1301" y="562" fill="#f1c76e" font-size="9" font-weight="700">Начат</text>
+      <text x="1204" y="756" fill="#e8edf5" font-size="12" font-weight="700">Поезд в полночь</text>
+      <text x="1204" y="773" class="dim" font-size="10">2019 · Фильм · Триллер</text>
+    </g>
+
+    <text x="244" y="812" class="dim" font-size="9.5">Демо-данные для превью · постеры условные</text>
+  </g>
+</svg>

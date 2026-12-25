@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.db
+*.sqlite3
+.env
+*.local
+.DS_Store
+
+# Внутренний план развития — не публикуем
+/ROADMAP.md

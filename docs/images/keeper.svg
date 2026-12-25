@@ -1,0 +1,265 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="830" viewBox="0 0 1440 830" role="img" aria-labelledby="title desc">
+  <title id="title">Хранитель медиатеки JellyWatchersServer</title>
+  <desc id="desc">Демонстрационное превью вкладки Хранитель: сводка по размеру библиотеки, потенциальная экономия, категории кандидатов и кнопка показать в медиатеке. Хранитель ничего не удаляет.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b0e14"/>
+      <stop offset="1" stop-color="#0d131c"/>
+    </linearGradient>
+    <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7be4f"/>
+      <stop offset="1" stop-color="#df8c12"/>
+    </linearGradient>
+    <linearGradient id="posterA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b5278"/><stop offset="1" stop-color="#0e1b2b"/></linearGradient>
+    <linearGradient id="posterB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#74451b"/><stop offset="1" stop-color="#26160a"/></linearGradient>
+    <linearGradient id="posterC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d5a50"/><stop offset="1" stop-color="#0b1f1c"/></linearGradient>
+    <linearGradient id="posterD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a2d76"/><stop offset="1" stop-color="#160f27"/></linearGradient>
+    <linearGradient id="posterE" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a332f"/><stop offset="1" stop-color="#281110"/></linearGradient>
+    <style>
+      .f { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+      .muted { fill: #8493a8; }
+      .dim { fill: #66768b; }
+      .panel { fill: #131a24; stroke: #222d3c; }
+      .field { fill: #151d29; stroke: #283446; }
+    </style>
+  </defs>
+
+  <rect width="1440" height="830" fill="url(#bg)"/>
+
+  <!-- Sidebar -->
+  <rect x="0" y="0" width="216" height="830" fill="#10151d"/>
+  <line x1="216" y1="0" x2="216" y2="830" stroke="#1e2733"/>
+  <g class="f">
+    <rect x="22" y="22" width="36" height="36" rx="10" fill="url(#amber)"/>
+    <text x="30" y="46" fill="#181108" font-size="13" font-weight="800">JW</text>
+    <text x="68" y="39" fill="#e8edf5" font-size="14" font-weight="800">JellyWatchers</text>
+    <text x="68" y="55" fill="#6f7f94" font-size="10">статистика Jellyfin</text>
+
+    <text x="24" y="100" fill="#5f6f84" font-size="9.5" font-weight="700" letter-spacing="1.4">МЕНЮ</text>
+    <rect x="30" y="128" width="10" height="10" rx="2" fill="none" stroke="#4d5d72"/>
+    <text x="54" y="137.5" fill="#93a2b6" font-size="12.5">Обзор</text>
+    <rect x="30" y="161" width="10" height="10" rx="3" fill="none" stroke="#4d5d72"/>
+    <text x="54" y="172" fill="#93a2b6" font-size="12.5">Сейчас играет</text>
+    <rect x="30" y="199" width="10" height="10" rx="2" fill="none" stroke="#4d5d72"/>
+    <text x="54" y="210" fill="#93a2b6" font-size="12.5">История</text>
+    <circle cx="35" cy="250" r="4.5" fill="none" stroke="#4d5d72"/>
+    <text x="54" y="254" fill="#93a2b6" font-size="12.5">Люди</text>
+
+    <rect x="14" y="268" width="188" height="38" rx="10" fill="#1a222e" stroke="#2a3647"/>
+    <rect x="30" y="282" width="10" height="10" rx="2" fill="#f0a828"/>
+    <text x="54" y="291.5" fill="#f2f6fb" font-size="12.5" font-weight="700">Медиатека</text>
+    <circle cx="184" cy="287" r="3" fill="#f0a828"/>
+
+    <circle cx="35" cy="330" r="5" fill="none" stroke="#4d5d72"/>
+    <text x="54" y="334" fill="#93a2b6" font-size="12.5">Актёры</text>
+    <rect x="30" y="355" width="10" height="10" rx="2" fill="none" stroke="#4d5d72"/>
+    <text x="54" y="366" fill="#93a2b6" font-size="12.5">Сервер</text>
+    <line x1="24" y1="404" x2="192" y2="404" stroke="#1e2733"/>
+    <text x="24" y="432" fill="#5f6f84" font-size="9.5" font-weight="700" letter-spacing="1.4">СИСТЕМА</text>
+    <text x="24" y="463" fill="#93a2b6" font-size="12">Настройки</text>
+    <text x="24" y="497" fill="#93a2b6" font-size="12">Резервные копии</text>
+
+    <rect x="16" y="700" width="184" height="106" rx="12" fill="#151b15" stroke="#3f4b24"/>
+    <text x="30" y="725" fill="#c0b56d" font-size="10">Хранитель медиатеки</text>
+    <text x="30" y="753" fill="#f7be4f" font-size="20" font-weight="800">468 ГБ</text>
+    <text x="30" y="774" fill="#9c8d5a" font-size="10">потенциальная экономия</text>
+    <text x="30" y="791" fill="#7d7350" font-size="9.5">без удаления файлов</text>
+  </g>
+
+  <!-- Main -->
+  <g class="f">
+    <text x="244" y="48" fill="#eef3fa" font-size="26" font-weight="800">Медиатека</text>
+    <text x="244" y="70" class="muted" font-size="11.5">Каталог Jellyfin и осознанный аудит хранилища</text>
+    <rect x="1290" y="26" width="114" height="32" rx="8" fill="#151d29" stroke="#283446"/>
+    <text x="1304" y="46" fill="#c9d5e4" font-size="11">← На главную</text>
+
+    <!-- Tabs -->
+    <rect x="244" y="90" width="138" height="36" rx="10" fill="#151d29" stroke="#232e3d"/>
+    <text x="262" y="113" fill="#8493a8" font-size="11.5">Медиатека</text>
+    <rect x="390" y="90" width="142" height="36" rx="10" fill="#1a222e" stroke="#d3921b"/>
+    <circle cx="408" cy="108" r="3.5" fill="#f0a828"/>
+    <text x="420" y="113" fill="#f2f6fb" font-size="11.5" font-weight="700">Хранитель</text>
+
+    <!-- Summary cards -->
+    <rect x="244" y="142" width="278" height="92" rx="13" class="panel"/>
+    <text x="264" y="169" class="muted" font-size="10.5">Общий размер медиатеки</text>
+    <text x="264" y="203" fill="#eef3fa" font-size="26" font-weight="800">1.78 ТБ</text>
+    <text x="264" y="221" class="dim" font-size="9.5">154 тайтла · 237 эпизодов</text>
+
+    <rect x="536" y="142" width="278" height="92" rx="13" fill="#1a1710" stroke="#4b3b1c"/>
+    <text x="556" y="169" fill="#d2a856" font-size="10.5">Потенциальная экономия</text>
+    <text x="556" y="203" fill="#f7be4f" font-size="26" font-weight="800">468 ГБ</text>
+    <text x="556" y="221" fill="#9d8455" font-size="9.5">по 59 кандидатам · без удаления</text>
+
+    <rect x="828" y="142" width="278" height="92" rx="13" class="panel"/>
+    <text x="848" y="169" class="muted" font-size="10.5">Кандидатов на проверку</text>
+    <text x="848" y="203" fill="#eef3fa" font-size="26" font-weight="800">59</text>
+    <text x="848" y="221" class="dim" font-size="9.5">пороги: 180 дней · 4K-дубли включены</text>
+
+    <rect x="1120" y="142" width="284" height="92" rx="13" fill="#111d26" stroke="#244257"/>
+    <circle cx="1146" cy="168" r="6" fill="none" stroke="#4cc2ff" stroke-width="1.6"/>
+    <text x="1146" y="172" fill="#4cc2ff" font-size="9" font-weight="800" text-anchor="middle">i</text>
+    <text x="1162" y="172" fill="#b9d9ea" font-size="10.5" font-weight="700">Только отчёт</text>
+    <text x="1142" y="194" fill="#8db6ca" font-size="9.5">Хранитель не удаляет и не меняет</text>
+    <text x="1142" y="210" fill="#8db6ca" font-size="9.5">файлы — вы сами решаете, что делать.</text>
+
+    <!-- Category chips -->
+    <g font-size="10.5">
+      <rect x="244" y="254" width="92" height="34" rx="17" fill="#1d2430" stroke="#3b4759"/>
+      <text x="262" y="275" fill="#eef3fa" font-weight="700">Все</text>
+      <text x="294" y="275" fill="#e8edf5" font-weight="700">59</text>
+
+      <rect x="346" y="254" width="190" height="34" rx="17" fill="#272113" stroke="#735c24"/>
+      <circle cx="364" cy="271" r="4" fill="#f0a828"/>
+      <text x="376" y="275" fill="#e9c978" font-weight="700">Балласт</text>
+      <text x="432" y="275" fill="#f3e5c0" font-weight="700">29</text>
+      <text x="456" y="275" fill="#c2a761">· 157 ГБ</text>
+
+      <rect x="546" y="254" width="270" height="34" rx="17" fill="#172126" stroke="#34515e"/>
+      <circle cx="564" cy="271" r="4" fill="#4cc2ff"/>
+      <text x="576" y="275" fill="#b8d9e8" font-weight="700">Один зритель, давно</text>
+      <text x="706" y="275" fill="#e3f3fb" font-weight="700">30</text>
+      <text x="730" y="275" fill="#8fb5c6">· 311 ГБ</text>
+
+      <rect x="826" y="254" width="172" height="34" rx="17" fill="#151d29" stroke="#2b3646"/>
+      <circle cx="844" cy="271" r="4" fill="#8b76f0"/>
+      <text x="856" y="275" fill="#c4b8f5" font-weight="700">4K-дубли</text>
+      <text x="928" y="275" fill="#8b98ab">0</text>
+    </g>
+
+    <!-- Toolbar -->
+    <rect x="244" y="300" width="1160" height="50" rx="11" class="panel"/>
+    <rect x="258" y="311" width="220" height="28" rx="7" class="field"/>
+    <circle cx="274" cy="325" r="4.5" fill="none" stroke="#7d8da3" stroke-width="1.5"/>
+    <line x1="277.5" y1="328.5" x2="281" y2="332" stroke="#7d8da3" stroke-width="1.5" stroke-linecap="round"/>
+    <text x="290" y="329" fill="#6f7f94" font-size="10.5">Поиск по названию…</text>
+
+    <rect x="488" y="311" width="132" height="28" rx="7" class="field"/>
+    <text x="500" y="329" fill="#b8c6d7" font-size="10.5">Все библиотеки</text>
+    <path d="M600 323 l4 4 4 -4" fill="none" stroke="#7d8da3" stroke-width="1.4" stroke-linecap="round"/>
+
+    <rect x="630" y="311" width="124" height="28" rx="7" class="field"/>
+    <text x="642" y="329" fill="#b8c6d7" font-size="10.5">Любой размер</text>
+    <path d="M734 323 l4 4 4 -4" fill="none" stroke="#7d8da3" stroke-width="1.4" stroke-linecap="round"/>
+
+    <rect x="764" y="311" width="168" height="28" rx="7" class="field"/>
+    <text x="776" y="329" fill="#b8c6d7" font-size="10.5">Сначала самые большие</text>
+    <path d="M912 323 l4 4 4 -4" fill="none" stroke="#7d8da3" stroke-width="1.4" stroke-linecap="round"/>
+
+    <rect x="1234" y="311" width="154" height="28" rx="7" fill="#1b2532" stroke="#334459"/>
+    <text x="1254" y="329" fill="#dce7f4" font-size="10.5" font-weight="600">Настройки порогов</text>
+
+    <!-- Candidate list header -->
+    <rect x="244" y="366" width="1160" height="40" rx="10" fill="#111821"/>
+    <text x="334" y="391" class="muted" font-size="9.5" font-weight="700" letter-spacing="0.5">ТАЙТЛ</text>
+    <text x="650" y="391" class="muted" font-size="9.5" font-weight="700" letter-spacing="0.5">ПРИЧИНА</text>
+    <text x="930" y="391" class="muted" font-size="9.5" font-weight="700" letter-spacing="0.5">РАЗМЕР</text>
+    <text x="1030" y="391" class="muted" font-size="9.5" font-weight="700" letter-spacing="0.5">ЗРИТЕЛИ</text>
+    <text x="1120" y="391" class="muted" font-size="9.5" font-weight="700" letter-spacing="0.5">ПОСЛЕДНИЙ</text>
+
+    <!-- Rows -->
+    <g>
+      <!-- Row 1 -->
+      <rect x="244" y="412" width="1160" height="84" rx="11" class="panel"/>
+      <rect x="260" y="425" width="42" height="58" rx="6" fill="url(#posterA)"/>
+      <text x="270" y="459" fill="#bfe0ff" font-size="13" font-weight="800">ПС</text>
+      <text x="334" y="443" fill="#eef3fa" font-size="13" font-weight="700">Полярная станция</text>
+      <text x="334" y="461" class="muted" font-size="10">2023 · Фильм · Драма · Фильмы</text>
+      <text x="334" y="478" class="dim" font-size="9.5">128 ГБ · добавлен 240 дн. назад</text>
+
+      <rect x="650" y="433" width="210" height="26" rx="13" fill="#272113" stroke="#5a4920"/>
+      <circle cx="666" cy="446" r="3.5" fill="#f0a828"/>
+      <text x="676" y="450" fill="#e9c978" font-size="10">Никто не смотрел · 240 дн.</text>
+
+      <text x="930" y="449" fill="#eef3fa" font-size="14" font-weight="800">128 ГБ</text>
+      <text x="930" y="466" class="dim" font-size="9.5">размер</text>
+
+      <circle cx="1042" cy="446" r="10" fill="#263548"/>
+      <text x="1038" y="450" fill="#cfdbe9" font-size="9.5" font-weight="700">0</text>
+      <text x="1030" y="474" class="dim" font-size="9.5">зрителей</text>
+
+      <text x="1120" y="449" fill="#b8c6d7" font-size="10.5">—</text>
+      <text x="1120" y="466" class="dim" font-size="9.5">не смотрел</text>
+
+      <rect x="1250" y="438" width="136" height="32" rx="8" fill="#1b2532" stroke="#334459"/>
+      <text x="1268" y="458" fill="#dce7f4" font-size="10.5" font-weight="600">Показать в медиатеке</text>
+
+      <!-- Row 2 -->
+      <rect x="244" y="504" width="1160" height="84" rx="11" class="panel"/>
+      <rect x="260" y="517" width="42" height="58" rx="6" fill="url(#posterB)"/>
+      <text x="270" y="551" fill="#ffd9a8" font-size="13" font-weight="800">ГО</text>
+      <text x="334" y="535" fill="#eef3fa" font-size="13" font-weight="700">Городские огни</text>
+      <text x="334" y="553" class="muted" font-size="10">2022 · Фильм · Комедия · Фильмы</text>
+      <text x="334" y="570" class="dim" font-size="9.5">96 ГБ · последний просмотр 318 дн. назад</text>
+
+      <rect x="650" y="525" width="244" height="26" rx="13" fill="#172126" stroke="#2e4854"/>
+      <circle cx="666" cy="538" r="3.5" fill="#4cc2ff"/>
+      <text x="676" y="542" fill="#b8d9e8" font-size="10">Смотрел только Максим · 318 дн.</text>
+
+      <text x="930" y="541" fill="#eef3fa" font-size="14" font-weight="800">96 ГБ</text>
+      <text x="930" y="558" class="dim" font-size="9.5">размер</text>
+
+      <circle cx="1042" cy="538" r="10" fill="#263548"/>
+      <text x="1038" y="542" fill="#cfdbe9" font-size="9.5" font-weight="700">1</text>
+      <text x="1030" y="566" class="dim" font-size="9.5">Максим</text>
+
+      <text x="1120" y="541" fill="#b8c6d7" font-size="10.5">318 дн.</text>
+      <text x="1120" y="558" class="dim" font-size="9.5">назад</text>
+
+      <rect x="1250" y="530" width="136" height="32" rx="8" fill="#1b2532" stroke="#334459"/>
+      <text x="1268" y="550" fill="#dce7f4" font-size="10.5" font-weight="600">Показать в медиатеке</text>
+
+      <!-- Row 3 -->
+      <rect x="244" y="596" width="1160" height="84" rx="11" class="panel"/>
+      <rect x="260" y="609" width="42" height="58" rx="6" fill="url(#posterC)"/>
+      <text x="270" y="643" fill="#b5f2df" font-size="13" font-weight="800">ЭГ</text>
+      <text x="334" y="627" fill="#eef3fa" font-size="13" font-weight="700">Эхо гор</text>
+      <text x="334" y="645" class="muted" font-size="10">2021 · Фильм · Триллер · Фильмы</text>
+      <text x="334" y="662" class="dim" font-size="9.5">71 ГБ · последний просмотр 274 дн. назад</text>
+
+      <rect x="650" y="617" width="244" height="26" rx="13" fill="#172126" stroke="#2e4854"/>
+      <circle cx="666" cy="630" r="3.5" fill="#4cc2ff"/>
+      <text x="676" y="634" fill="#b8d9e8" font-size="10">Смотрел только Олег · 274 дн.</text>
+
+      <text x="930" y="633" fill="#eef3fa" font-size="14" font-weight="800">71 ГБ</text>
+      <text x="930" y="650" class="dim" font-size="9.5">размер</text>
+
+      <circle cx="1042" cy="630" r="10" fill="#263548"/>
+      <text x="1038" y="634" fill="#cfdbe9" font-size="9.5" font-weight="700">1</text>
+      <text x="1030" y="658" class="dim" font-size="9.5">Олег</text>
+
+      <text x="1120" y="633" fill="#b8c6d7" font-size="10.5">274 дн.</text>
+      <text x="1120" y="650" class="dim" font-size="9.5">назад</text>
+
+      <rect x="1250" y="622" width="136" height="32" rx="8" fill="#1b2532" stroke="#334459"/>
+      <text x="1268" y="642" fill="#dce7f4" font-size="10.5" font-weight="600">Показать в медиатеке</text>
+
+      <!-- Row 4 -->
+      <rect x="244" y="688" width="1160" height="84" rx="11" class="panel"/>
+      <rect x="260" y="701" width="42" height="58" rx="6" fill="url(#posterD)"/>
+      <text x="270" y="735" fill="#d9c6ff" font-size="13" font-weight="800">ТО</text>
+      <text x="334" y="719" fill="#eef3fa" font-size="13" font-weight="700">Тихий океан</text>
+      <text x="334" y="737" class="muted" font-size="10">2024 · Сериал · 8 серий · Сериалы</text>
+      <text x="334" y="754" class="dim" font-size="9.5">58 ГБ · добавлен 198 дн. назад</text>
+
+      <rect x="650" y="709" width="190" height="26" rx="13" fill="#272113" stroke="#5a4920"/>
+      <circle cx="666" cy="722" r="3.5" fill="#f0a828"/>
+      <text x="676" y="726" fill="#e9c978" font-size="10">Никто не смотрел · 198 дн.</text>
+
+      <text x="930" y="725" fill="#eef3fa" font-size="14" font-weight="800">58 ГБ</text>
+      <text x="930" y="742" class="dim" font-size="9.5">размер</text>
+
+      <circle cx="1042" cy="722" r="10" fill="#263548"/>
+      <text x="1038" y="726" fill="#cfdbe9" font-size="9.5" font-weight="700">0</text>
+      <text x="1030" y="750" class="dim" font-size="9.5">зрителей</text>
+
+      <text x="1120" y="725" fill="#b8c6d7" font-size="10.5">—</text>
+      <text x="1120" y="742" class="dim" font-size="9.5">не смотрел</text>
+
+      <rect x="1250" y="714" width="136" height="32" rx="8" fill="#1b2532" stroke="#334459"/>
+      <text x="1268" y="734" fill="#dce7f4" font-size="10.5" font-weight="600">Показать в медиатеке</text>
+    </g>
+
+    <text x="244" y="806" class="dim" font-size="9.5">Демо-данные для превью · отсутствующие в каталоге элементы в кандидаты не попадают</text>
+  </g>
+</svg>
