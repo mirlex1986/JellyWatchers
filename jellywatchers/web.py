@@ -88,6 +88,7 @@ a{color:inherit;text-decoration:none}
 .settings-note{color:var(--muted);font-size:11px;line-height:1.5;display:block}
 a.settings-note{color:var(--accent2);margin-top:4px}
 .settings-modal{width:min(720px,96vw)}
+.mobile-page-settings{display:none}
 .theme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
 .theme-opt{display:block;padding:0;border:2px solid var(--line);background:var(--panel2);
   border-radius:12px;overflow:hidden;text-align:left;transition:border-color .15s,transform .12s}
@@ -738,6 +739,7 @@ select{background:var(--panel);color:var(--text);border:1px solid var(--line);bo
   .topbar h1{grid-area:title;font-size:20px;min-width:0}
   .topbar .spacer{display:none}
   .topbar .status,.topbar .settings-wrap{display:none}
+  .mobile-page-settings{display:block}
   .topbar .status.err{display:block;grid-area:meta;order:0;white-space:normal;
                       font-size:11px;line-height:1.35;color:#fca5a5}
   .topbar-filters{grid-area:filters;display:flex;gap:8px;min-width:0}
@@ -1128,11 +1130,13 @@ select{background:var(--panel);color:var(--text);border:1px solid var(--line);bo
       <div class="sec-head sub" style="margin-top:18px"><h3>Тема оформления</h3></div>
       <div class="theme-grid" id="themeGrid"></div>
       <div class="theme-hint">Выбор сохраняется в этом браузере</div>
-      <div class="sec-head sub" style="margin-top:18px"><h3>Блоки на главной</h3>
-        <span class="spacer"></span>
-        <button class="linkbtn" onclick="resetBlocks()">Сбросить</button>
+      <div class="mobile-page-settings">
+        <div class="sec-head sub" style="margin-top:18px"><h3>Блоки на главной</h3>
+          <span class="spacer"></span>
+          <button class="linkbtn" onclick="resetBlocks()">Сбросить</button>
+        </div>
+        <div id="modalBlockToggles"></div>
       </div>
-      <div id="modalBlockToggles"></div>
       <div class="sec-head sub" style="margin-top:18px"><h3>Пороги и исключения</h3></div>
       <div class="settings-note">Влияет на все блоки: порог «досмотрено», окно объединения сессий, минимальную длительность и скрытые библиотеки/зрители/элементы.</div>
       <div class="rule-grid">
