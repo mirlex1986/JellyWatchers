@@ -34,6 +34,7 @@ def _base(seg: dict, run_seconds: float, known: bool, complete_ratio: float = CO
         "item_id": seg.get("item_id"),
         "item_name": seg.get("item_name"),
         "item_type": seg.get("item_type"),
+        "series_id": seg.get("series_id"),
         "series_name": seg.get("series_name"),
         "season_number": seg.get("season_number"),
         "episode_number": seg.get("episode_number"),
@@ -129,7 +130,7 @@ def build_views(
         "SELECT ps.id, ps.user_id, ps.item_id, ps.started_at, ps.ended_at, ps.position_ticks, "
         "ps.max_position_ticks, "
         "ps.played_seconds, ps.completion, ps.play_method, ps.client, ps.device, ps.source, "
-        "u.name AS user_name, i.name AS item_name, i.type AS item_type, i.series_name, "
+        "u.name AS user_name, i.name AS item_name, i.type AS item_type, i.series_id, i.series_name, "
         "i.season_number, i.episode_number, i.run_ticks, i.missing, i.library "
         "FROM play_sessions ps "
         "LEFT JOIN users u ON u.id=ps.user_id "

@@ -628,6 +628,31 @@ class ActorTopTest(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["plays"], 1)
 
+    def test_series_session_and_status_count_as_one_title(self):
+        self.item("e1", "S01E01", "Episode", "s1", "Сериал")
+        self.item("e2", "S01E02", "Episode", "s1", "Сериал")
+        self.person("p1", "Джоэнн Фрогатт")
+        self.cast("e1", "p1")
+        self.cast("e2", "p1")
+        self.store.execute(
+            "INSERT INTO play_sessions(session_key,user_id,item_id,started_at,ended_at,"
+            "last_seen_at,position_ticks,max_position_ticks,played_seconds,completion,source) "
+            "VALUES('k1','u1','e1',?,?,?,90000000,90000000,90.0,90.0,'poll')",
+            (self.now, self.now, self.now),
+        )
+        self.played("u1", "e2")
+        self.store.execute(
+            "INSERT INTO series_user_status(user_id,series_id,played,unplayed_count,"
+            "last_played_at,updated_at) VALUES('u1','s1',1,0,?,?)",
+            (self.now, self.now),
+        )
+        rows = self.handler._actors({})
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["titles"], 1)
+        self.assertEqual(rows[0]["plays"], 1)
+        items = self.handler._actor_items({"person_id": ["p1"], "limit": ["100"]})
+        self.assertEqual([row["item_name"] for row in items], ["Сериал"])
+
     def test_global_and_user_actor_tops_differ(self):
         for item_id in ("m1", "m2"):
             self.item(item_id, item_id)
