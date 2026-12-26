@@ -162,6 +162,29 @@ class LibraryTest(unittest.TestCase):
         old = self.store.one("SELECT * FROM catalog_items WHERE id='m_old'")
         self.assertEqual(old["missing"], 1)
 
+    def test_sync_catalog_keeps_all_actors_for_duplicate_titles(self):
+        items = [dict(item) for item in self.items]
+        for item in items:
+            if item["Id"] == "m_new":
+                item["People"] = [
+                    {
+                        "Id": f"p{i:02d}",
+                        "Name": f"Актёр {i:02d}",
+                        "Type": "Actor",
+                        "Role": f"Роль {i:02d}",
+                    }
+                    for i in range(1, 15)
+                ]
+        self.sync(items)
+        people = self.store.query(
+            "SELECT person_id, name FROM catalog_people "
+            "WHERE item_id='m_new' ORDER BY position"
+        )
+        self.assertEqual(len(people), 14)
+        self.assertEqual(people[0]["person_id"], "p01")
+        self.assertEqual(people[-1]["person_id"], "p14")
+        self.assertEqual(people[-1]["name"], "Актёр 14")
+
     def test_sync_catalog_caches_jellyfin_language(self):
         client = FakeClient(
             self.items, self.users, self.roots, self.statuses,

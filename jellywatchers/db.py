@@ -122,6 +122,7 @@ CREATE TABLE IF NOT EXISTS catalog_people (
     PRIMARY KEY (item_id, person_id)
 );
 CREATE INDEX IF NOT EXISTS idx_catalog_people_item ON catalog_people(item_id);
+CREATE INDEX IF NOT EXISTS idx_catalog_people_person ON catalog_people(person_id);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS auth_sessions (
     token_hash TEXT PRIMARY KEY, username TEXT NOT NULL,

@@ -718,4 +718,5 @@ EN_PHRASES = {'Нет данных': 'No data',
  'Введите текущий пароль': 'Enter the current password',
  'Пароль изменён. Войдите заново…': 'Password changed. Sign in again…',
  'Выходим…': 'Signing out…',
- 'Тайтлы': 'Titles'}
+ 'Тайтлы': 'Titles',
+ 'Не найден в тайтлах медиатеки': 'Not found in library titles'}

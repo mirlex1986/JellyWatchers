@@ -49,6 +49,7 @@ class I18nTest(unittest.TestCase):
         self.assertIn('<html lang="en">', html)
         self.assertNotRegex(html, "[А-Яа-яЁё]")
         self.assertIn("Titles:", html)
+        self.assertIn("Not found in library titles", html)
         match = re.search(r"<script>window\.JW_I18N=(.*?);</script>", html, re.S)
         self.assertIsNotNone(match)
         data = json.loads(match.group(1))

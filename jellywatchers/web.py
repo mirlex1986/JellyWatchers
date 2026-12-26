@@ -332,6 +332,7 @@ body.library-page-on .library-page{display:block}
 .dup-card .nm{font-size:12px;font-weight:600;line-height:1.3}
 .dup-card .idline{font-size:10px;color:var(--muted);word-break:break-all}
 .dup-card .duptitles{font-size:10px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}
+.dup-card .duptitles-empty{color:var(--dim);font-style:italic}
 .dup-card .duptitles b{color:var(--text);font-weight:600}
 .dup-card details.duptitles summary{cursor:pointer}
 .dup-card .duptitles-more{color:var(--accent);font-weight:700;white-space:nowrap}
@@ -2272,9 +2273,11 @@ function dupGroupHtml(g,i){
     ${reasons?`<div class="dup-reasons">${reasons}</div>`:''}
     <div class="dup-cards">${members.map((p,j)=>{
       const titles=(Array.isArray(p.titles)?p.titles:[]).filter(t=>typeof t==='string'&&t.trim());
-      const titlesHtml=!titles.length?'':titles.length<=3
-        ?`<div class="duptitles"><b>Тайтлы:</b> ${titles.map(t=>esc(t)).join(', ')}</div>`
-        :`<details class="duptitles"><summary><b>Тайтлы:</b> ${titles.slice(0,2).map(t=>esc(t)).join(', ')} <span class="duptitles-more">+${titles.length-2}</span></summary><div class="duptitles-list">${titles.map(t=>`<div>${esc(t)}</div>`).join('')}</div></details>`;
+      const titlesHtml=!titles.length
+        ?'<div class="duptitles duptitles-empty">Не найден в тайтлах медиатеки</div>'
+        :titles.length<=3
+          ?`<div class="duptitles"><b>Тайтлы:</b> ${titles.map(t=>esc(t)).join(', ')}</div>`
+          :`<details class="duptitles"><summary><b>Тайтлы:</b> ${titles.slice(0,2).map(t=>esc(t)).join(', ')} <span class="duptitles-more">+${titles.length-2}</span></summary><div class="duptitles-list">${titles.map(t=>`<div>${esc(t)}</div>`).join('')}</div></details>`;
       return `<div class="dup-card" data-pid="${esc(p.id)}">
       <img src="${personImg(p.id)}" ${missing} alt="">
       <div class="nm">${esc(p.name)}</div>

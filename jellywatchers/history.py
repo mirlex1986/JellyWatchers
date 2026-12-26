@@ -610,10 +610,12 @@ def sync_catalog(store: Store, client: JellyfinClient, limit: int = 500) -> dict
             ),
         )
         store.execute("DELETE FROM catalog_people WHERE item_id=?", (item_id,))
+        # Сохраняем весь актёрский состав, а не только первых по списку Jellyfin:
+        # иначе актёры из дальше топ-10 не находят свои тайтлы в дублях.
         actors = [
             p for p in (people_by_item.get(item_id) or [])
             if str(p.get("Type") or "Actor") == "Actor" and p.get("Id")
-        ][:10]
+        ]
         for position, person in enumerate(actors):
             person_id = str(person.get("Id") or "")
             store.execute(
