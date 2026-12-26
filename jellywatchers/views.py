@@ -120,6 +120,7 @@ def build_views(
     min_play_seconds: float = 0,
     excluded_libraries: tuple[str, ...] = (),
     excluded_users: tuple[str, ...] = (),
+    excluded_items: tuple[str, ...] = (),
 ) -> list[dict]:
     threshold = complete_ratio * 100.0
 
@@ -157,6 +158,14 @@ def build_views(
         marks = ",".join("?" for _ in excluded_libraries)
         sql += f" AND COALESCE(i.library,'') NOT IN ({marks})"
         params.extend(excluded_libraries)
+    if excluded_items:
+        marks = ",".join("?" for _ in excluded_items)
+        sql += (
+            f" AND COALESCE(ps.item_id,'') NOT IN ({marks})"
+            f" AND COALESCE(i.series_id,'') NOT IN ({marks})"
+        )
+        params.extend(excluded_items)
+        params.extend(excluded_items)
     sql += " ORDER BY ps.user_id, ps.item_id, ps.started_at, ps.id"
     rows = store.query(sql, tuple(params))
 

@@ -128,6 +128,10 @@ a.settings-note{color:var(--accent2);margin-top:4px}
 .rule-list input{accent-color:var(--accent)}
 .rule-actions{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
 .rule-status{font-size:11px;color:var(--muted)}
+.rule-items{margin-top:12px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px}
+.rule-items h4{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
+.rule-item-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 2px;font-size:12px}
+.rule-item-row .sub{color:var(--muted);font-size:10px}
 @media(max-width:600px){.rule-grid,.rule-lists{grid-template-columns:1fr}}
 .actor-photo{position:relative;border-radius:6px;overflow:hidden;
   background:linear-gradient(145deg,var(--panel2),var(--line));display:grid;place-items:center;
@@ -221,6 +225,10 @@ body.library-page-on .library-page{display:block}
 .lib-card .lib-name{font-size:12px;font-weight:700;line-height:1.3;margin-top:7px;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .lib-card .lib-meta{font-size:10px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-card.excluded .poster{opacity:.72}
+.lib-badge-excl{position:absolute;top:7px;left:7px;z-index:2;padding:3px 7px;border-radius:6px;
+  font-size:8px;font-weight:800;letter-spacing:.4px;background:#3d1f18;color:#ffb9a6;max-width:70%;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lib-section{margin-top:20px}
 .lib-section h3{font-size:14px;margin:0 0 9px}
 .lib-people{display:flex;gap:8px;flex-wrap:wrap}
@@ -1126,7 +1134,7 @@ select{background:var(--panel);color:var(--text);border:1px solid var(--line);bo
       </div>
       <div id="modalBlockToggles"></div>
       <div class="sec-head sub" style="margin-top:18px"><h3>Пороги и исключения</h3></div>
-      <div class="settings-note">Влияет на все блоки: порог «досмотрено», окно объединения сессий, минимальную длительность и скрытые библиотеки/зрители.</div>
+      <div class="settings-note">Влияет на все блоки: порог «досмотрено», окно объединения сессий, минимальную длительность и скрытые библиотеки/зрители/элементы.</div>
       <div class="rule-grid">
         <div class="rule-field"><label for="ruleComplete">Досмотрено, %</label>
           <input id="ruleComplete" type="number" min="50" max="100" step="1"></div>
@@ -1139,6 +1147,7 @@ select{background:var(--panel);color:var(--text);border:1px solid var(--line);bo
         <div class="rule-list"><h4>Исключить библиотеки</h4><div id="ruleLibraries"></div></div>
         <div class="rule-list"><h4>Исключить пользователей</h4><div id="ruleUsers"></div></div>
       </div>
+      <div class="rule-items"><h4>Исключённые элементы</h4><div id="ruleItems"></div></div>
       <div class="rule-actions"><button class="linkbtn" onclick="saveRules()">Сохранить</button>
         <span class="rule-status" id="ruleStatus"></span></div>
       <div class="sec-head sub" style="margin-top:18px"><h3>Синхронизация</h3></div>
@@ -1418,10 +1427,29 @@ function ruleChecks(id,rows,label){
 function checkedRules(id){
   return [...$(id).querySelectorAll('input:checked')].map(x=>x.value);
 }
+let _excludedItems=[];
+function renderExcludedItems(){
+  const el=$('ruleItems');if(!el)return;
+  if(!_excludedItems.length){el.innerHTML='<span class="sub">Пока ничего не исключено</span>';return}
+  el.innerHTML=_excludedItems.map(it=>{
+    const kind=it.type==='Series'?'Сериал':it.type==='Episode'?'Эпизод':it.type==='Movie'?'Фильм':'';
+    return `<div class="rule-item-row">
+    <span>${esc(it.name||it.id)}${kind?` <span class="sub">· ${kind}</span>`:''}${it.missing?' <span class="sub">· нет в медиатеке</span>':''}</span>
+    <button class="linkbtn" onclick="removeExcludedItem('${esc(it.id)}')">Вернуть</button></div>`}).join('');
+}
+async function removeExcludedItem(id){
+  _excludedItems=_excludedItems.filter(x=>x.id!==id);
+  try{
+    await postJson('/api/settings/rules',{excluded_items:_excludedItems.map(x=>x.id)});
+    renderExcludedItems();
+    if(document.body.classList.contains('library-page-on'))loadLibrary();else loadAll();
+  }catch(e){$('ruleStatus').textContent='Не сохранилось: '+e.message;loadRules();}
+}
 async function loadRules(){
   if(!$('ruleComplete'))return;
   try{
-    const [r,f]=await Promise.all([api('/api/settings/rules'),api('/api/history/filters')]);
+    const [r,f,ex]=await Promise.all([
+      api('/api/settings/rules'),api('/api/history/filters'),api('/api/settings/excluded-items')]);
     $('ruleComplete').value=String(r.complete_percent);
     $('ruleGap').value=String(Math.round(r.merge_gap_seconds/60));
     $('ruleMin').value=String(r.min_play_seconds);
@@ -1432,6 +1460,8 @@ async function loadRules(){
       const excluded=id==='ruleLibraries'?r.excluded_libraries:r.excluded_users;
       $(id).querySelectorAll('input').forEach(cb=>{cb.checked=excluded.includes(cb.value)});
     }
+    _excludedItems=ex.items||[];
+    renderExcludedItems();
     $('ruleStatus').textContent='';
   }catch(e){$('ruleStatus').textContent='Не удалось загрузить'}
 }
@@ -1443,6 +1473,7 @@ async function saveRules(){
     sync_interval_minutes:Number($('ruleSyncInterval').value),
     excluded_libraries:checkedRules('ruleLibraries'),
     excluded_users:checkedRules('ruleUsers'),
+    excluded_items:_excludedItems.map(x=>x.id),
   };
   $('ruleStatus').textContent='Сохраняю…';
   try{
@@ -1787,10 +1818,11 @@ function renderLibrary(data){
     if(r.library)meta.push(r.library);
     const watchers=r.watchers?`${r.watchers} ${plural(r.watchers,'зритель','зрителя','зрителей')}`:'Никто не смотрел';
     const progress=r.type==='Series'&&r.total_episodes?`${r.episodes_watched||0}/${r.total_episodes}`:'';
-    return `<div class="lib-card ${r.missing?'deleted':''}" onclick="showLibraryItem('${esc(r.id)}')">
+    return `<div class="lib-card ${r.missing?'deleted':''} ${r.excluded?'excluded':''}" onclick="showLibraryItem('${esc(r.id)}')">
       <div class="poster">
         <img src="${itemImg(r.id,300)}" ${missing} alt="">
         ${r.missing?'<span class="badge-miss">НЕТ В МЕДИАТЕКЕ</span>':''}
+        ${r.excluded?'<span class="lib-badge-excl" title="Просмотры не учитываются в статистике">ИСКЛЮЧЁН</span>':''}
         <span class="lib-watch ${r.watchers?'watched':'unwatched'}">${esc(watchers)}</span>
         ${progress?`<span class="lib-progress">${esc(progress)}</span>`:''}
       </div>
@@ -1830,6 +1862,7 @@ async function showLibraryItem(id,opts){
     const jf=d.jellyfin_url||window._jellyfinUrl||'';
     if(jf&&!(opts&&opts.hideJellyfin))html+=`<div class="meta-line"><a href="${esc(jf)}/web/index.html#/details?id=${encodeURIComponent(it.id)}" target="_blank" rel="noopener">Открыть в Jellyfin ↗</a></div>`;
     if(it.missing)html+='<div class="empty" style="margin-top:12px">Элемент удалён из медиатеки Jellyfin — остались только метаданные и история.</div>';
+    html+=`<div class="meta-line"><button class="linkbtn" onclick="toggleLibraryExcluded('${esc(it.id)}',${it.excluded?'true':'false'})">${it.excluded?'Учитывать в статистике':'Не учитывать в статистике'}</button>${it.excluded?' <span class="tag miss">Исключён из статистики</span>':''}</div>`;
     if(it.overview)html+=`<p class="overview">${esc(it.overview)}</p>`;
     html+='<div class="lib-section"><h3>Кто смотрел</h3>';
     if(!d.watchers.length)html+='<div class="empty">Никто ещё не смотрел</div>';
@@ -1876,6 +1909,16 @@ async function showLibraryItem(id,opts){
     $('mcontent').innerHTML=html;
     $('overlay').classList.remove('hidden');
   }catch(e){alert('Ошибка деталей: '+e.message)}
+}
+async function toggleLibraryExcluded(id, excluded){
+  try{
+    const r=await api('/api/settings/rules');
+    const ids=new Set(r.excluded_items||[]);
+    if(excluded)ids.delete(id);else ids.add(id);
+    await postJson('/api/settings/rules',{excluded_items:[...ids]});
+    await showLibraryItem(id);
+    if(document.body.classList.contains('library-page-on'))loadLibrary();else loadAll();
+  }catch(e){alert('Не сохранилось: '+e.message)}
 }
 
 async function loadServer(){

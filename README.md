@@ -8,7 +8,7 @@
   аналитика, медиатека и «Хранитель» дискового пространства — в одном Python-процессе.**
 
   <p>
-    <img alt="Version 0.2.1" src="https://img.shields.io/badge/version-0.2.1-f0a828">
+    <img alt="Version 0.3.0" src="https://img.shields.io/badge/version-0.3.0-f0a828">
     <img alt="Python 3" src="https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white">
     <img alt="Zero dependencies" src="https://img.shields.io/badge/dependencies-0-2ea44f">
     <img alt="SQLite" src="https://img.shields.io/badge/SQLite-3-003B57?logo=sqlite&logoColor=white">
@@ -109,8 +109,8 @@ Python 3 и SQLite. Сервис работает рядом с вашим Jelly
 - Локальный кэш постеров, бэкдропов и аватаров: картинки не пропадают после очистки медиатеки.
 - Резервные копии SQLite по расписанию: 7 / 14 / 30 дней или вручную, скачивание
   и удаление прямо из настроек.
-- Настройки порогов, скрытых библиотек и пользователей, интервала синхронизации
-  (по умолчанию каждые 15 минут).
+- Настройки порогов, скрытых библиотек, пользователей и отдельных элементов
+  медиатеки, интервала синхронизации (по умолчанию каждые 15 минут).
 - Вход в дашборд по логину и паролю (сессии, смена пароля, выход) или Basic-auth
   через переменные окружения; язык интерфейса RU / EN.
 
@@ -388,6 +388,7 @@ TMDb → TVDB → IMDb через Wikidata/Commons. Внешние запрос�
 | `GET /api/history` | История просмотров с фильтрами и `limit` |
 | `GET /api/stats/summary`, `/api/stats/daily`, `/api/stats/users`, `/api/stats/items`, `/api/stats/genres`, `/api/stats/actors`, `/api/stats/wrapped` | Аналитика по периодам |
 | `GET /api/library`, `GET /api/library/item` | Каталог медиатеки и деталка тайтла |
+| `GET /api/settings/rules`, `POST /api/settings/rules`, `GET /api/settings/excluded-items` | Пороги, скрытые библиотеки/пользователи/элементы и список исключённых элементов |
 | `GET /api/keeper`, `GET/POST /api/keeper/settings`, `GET /api/keeper/export` | Аудит хранилища, пороги и экспорт CSV/JSON |
 | `GET /api/server` | Состояние сервера, памяти, хранилища и Jellyfin |
 | `GET /api/actors/duplicates`, `POST /api/actors/merge` | Поиск и объединение дублей актёров |
@@ -431,7 +432,7 @@ tests/                     регрессионные тесты (unittest)
 
 ## Версии и ветки
 
-Текущая стабильная версия в ветке `master` — **0.2.1**. Она хранится в
+Текущая стабильная версия в ветке `master` — **0.3.0**. Она хранится в
 `jellywatchers/__init__.py`, показывается в интерфейсе и отдаётся в
 `GET /api/health` (поле `version`).
 
@@ -444,7 +445,8 @@ tests/                     регрессионные тесты (unittest)
 
 Исторически `0.1.0` — базовый дашборд статистики; `0.2.0` — автоматическая
 установка, мастер `/setup`, вход в дашборд и тайтлы в дублях актёров;
-`0.2.1` — полный актёрский состав медиатеки для тайтлов в дублях.
+`0.2.1` — полный актёрский состав медиатеки для тайтлов в дублях;
+`0.3.0` — исключение отдельных фильмов и сериалов из статистики.
 
 ## Проверка
 

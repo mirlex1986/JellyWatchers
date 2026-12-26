@@ -594,6 +594,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/settings/rules": lambda: self._json(
                 rules.load(self.store, getattr(self, "config", None)).to_dict()
             ),
+            "/api/settings/excluded-items": lambda: self._json(self._excluded_items()),
         }
         handler = routes.get(path)
         return handler() if handler else self._json({"error": "not found", "error_code": "not_found"}, 404)
@@ -984,6 +985,7 @@ class Handler(BaseHTTPRequestHandler):
             min_play_seconds=rule.min_play_seconds,
             excluded_libraries=rule.excluded_libraries,
             excluded_users=rule.excluded_users,
+            excluded_items=rule.excluded_items,
         )
         result = []
         for view in views:
@@ -1511,6 +1513,7 @@ class Handler(BaseHTTPRequestHandler):
             min_play_seconds=rule.min_play_seconds,
             excluded_libraries=rule.excluded_libraries,
             excluded_users=rule.excluded_users,
+            excluded_items=rule.excluded_items,
         )
         # Чем длиннее период, тем крупнее корзина, иначе график не помещается.
         if days is None:
@@ -1663,6 +1666,7 @@ class Handler(BaseHTTPRequestHandler):
             min_play_seconds=rule.min_play_seconds,
             excluded_libraries=rule.excluded_libraries,
             excluded_users=rule.excluded_users,
+            excluded_items=rule.excluded_items,
         )
         if watched_only:
             rows = [row for row in rows if self._is_watched(row)]
@@ -1689,6 +1693,14 @@ class Handler(BaseHTTPRequestHandler):
             marks = ",".join("?" for _ in rule.excluded_libraries)
             sql += f" AND COALESCE(i.library,'') NOT IN ({marks})"
             params.extend(rule.excluded_libraries)
+        if rule.excluded_items:
+            marks = ",".join("?" for _ in rule.excluded_items)
+            sql += (
+                f" AND COALESCE(s.item_id,'') NOT IN ({marks})"
+                f" AND COALESCE(i.series_id,'') NOT IN ({marks})"
+            )
+            params.extend(rule.excluded_items)
+            params.extend(rule.excluded_items)
         if since:
             sql += " AND s.last_played_at>=?"
             params.append(since)
@@ -2028,6 +2040,8 @@ class Handler(BaseHTTPRequestHandler):
             )
             if (play.get("started_at") or "") < until
         ]
+        rule = rules.load(self.store, getattr(self, "config", None))
+        excluded_items = set(rule.excluded_items)
         meta = {
             row["id"]: row
             for row in self.store.query(
@@ -2038,15 +2052,19 @@ class Handler(BaseHTTPRequestHandler):
         series_total: dict[str, int] = {}
         for row in meta.values():
             if row["type"] == "Episode":
+                if row["id"] in excluded_items or (row.get("series_id") or "") in excluded_items:
+                    continue
                 key = row["series_id"] or row["series_name"] or ""
                 if key:
                     series_total[key] = series_total.get(key, 0) + 1
         series_seen: dict[tuple[str, str], int] = {}
         for row in self.store.query(
-            "SELECT s.user_id, i.series_id, i.series_name "
+            "SELECT s.user_id, s.item_id, i.series_id, i.series_name "
             "FROM user_item_status s JOIN items i ON i.id=s.item_id "
             "WHERE s.played=1 AND i.type='Episode'"
         ):
+            if row["item_id"] in excluded_items or (row["series_id"] or "") in excluded_items:
+                continue
             key = row["series_id"] or row["series_name"] or ""
             if not key:
                 continue
@@ -2201,7 +2219,7 @@ class Handler(BaseHTTPRequestHandler):
             "d.transcode AS transcode, d.seconds AS seconds, d.user_id AS user_id "
             "FROM session_devices d"
         )
-        if rule.excluded_libraries:
+        if rule.excluded_libraries or rule.excluded_items:
             sql += " LEFT JOIN items i ON i.id=d.item_id"
         params: list = []
         conditions: list[str] = []
@@ -2219,6 +2237,12 @@ class Handler(BaseHTTPRequestHandler):
             marks = ",".join("?" for _ in rule.excluded_libraries)
             conditions.append(f"COALESCE(i.library,'') NOT IN ({marks})")
             params.extend(rule.excluded_libraries)
+        if rule.excluded_items:
+            marks = ",".join("?" for _ in rule.excluded_items)
+            conditions.append(f"COALESCE(d.item_id,'') NOT IN ({marks})")
+            conditions.append(f"COALESCE(i.series_id,'') NOT IN ({marks})")
+            params.extend(rule.excluded_items)
+            params.extend(rule.excluded_items)
         if conditions:
             sql += " WHERE " + " AND ".join(conditions)
         slices = self.store.query(sql, params)
@@ -2231,6 +2255,7 @@ class Handler(BaseHTTPRequestHandler):
                 min_play_seconds=rule.min_play_seconds,
                 excluded_libraries=rule.excluded_libraries,
                 excluded_users=rule.excluded_users,
+                excluded_items=rule.excluded_items,
             )
             for view in views:
                 self._collect_client(clients, view.get("client") or "Неизвестно", view)
@@ -2424,6 +2449,36 @@ class Handler(BaseHTTPRequestHandler):
             "episodes_by_series": episodes_by_series,
         }
 
+    def _excluded_items(self) -> dict:
+        rule = rules.load(self.store, getattr(self, "config", None))
+        excluded = list(rule.excluded_items)
+        if not excluded:
+            return {"items": [], "excluded": []}
+        cats = {
+            str(row["id"]): row
+            for row in self.store.query(
+                "SELECT id, name, type, series_name, missing, library FROM catalog_items"
+            )
+        }
+        hist = {
+            str(row["id"]): row
+            for row in self.store.query(
+                "SELECT id, name, type, series_name, missing FROM items"
+            )
+        }
+        items = []
+        for item_id in excluded:
+            row = cats.get(item_id) or hist.get(item_id) or {}
+            items.append({
+                "id": item_id,
+                "name": row.get("name") or item_id,
+                "type": row.get("type") or "",
+                "series_name": row.get("series_name") or "",
+                "library": row.get("library") or "",
+                "missing": int(row.get("missing") or 0),
+            })
+        return {"items": items, "excluded": excluded}
+
     def _library_list(self, query: dict) -> dict:
         ctx = self._catalog_context()
         items = ctx["items"]
@@ -2439,6 +2494,15 @@ class Handler(BaseHTTPRequestHandler):
         sort = (query.get("sort") or ["recent"])[0].strip().lower()
         stale_days = self._param_int(query, "stale_days", 90, 1, 3650)
         recent_days = self._param_int(query, "recent_days", 30, 1, 3650)
+        rule = rules.load(self.store, getattr(self, "config", None))
+        excluded_items = set(rule.excluded_items)
+
+        def is_excluded(item: dict) -> bool:
+            return bool(
+                str(item.get("id") or "") in excluded_items
+                or str(item.get("series_id") or "") in excluded_items
+            )
+
         now = utc_now()
         stale_cutoff = iso(now - timedelta(days=stale_days))
         recent_cutoff = iso(now - timedelta(days=recent_days))
@@ -2481,6 +2545,7 @@ class Handler(BaseHTTPRequestHandler):
                 ][:3],
                 "last_played": last_played,
                 "user_watched": user_watched,
+                "excluded": is_excluded(item),
                 "total_episodes": None,
                 "episodes_watched": None,
                 "progress_pct": None,
@@ -2553,6 +2618,7 @@ class Handler(BaseHTTPRequestHandler):
                 ][:3],
                 "last_played": last_played,
                 "user_watched": user_watched,
+                "excluded": is_excluded(item),
                 "total_episodes": total_eps,
                 "episodes_watched": len(watched_episode_ids),
                 "progress_pct": progress,
@@ -2679,6 +2745,7 @@ class Handler(BaseHTTPRequestHandler):
         item = self.store.one("SELECT * FROM catalog_items WHERE id=?", (item_id,))
         if not item:
             return {"error": "Элемент не найден", "error_code": "item_not_found"}
+        rule = rules.load(self.store, getattr(self, "config", None))
         ctx = self._catalog_context()
         statuses = ctx["statuses"]
         status_map = ctx["status_map"]
@@ -2809,12 +2876,30 @@ class Handler(BaseHTTPRequestHandler):
             )
         ]
         if is_series:
-            views = build_views(self.store, series_id=item_id, include_segments=True)
+            views = build_views(
+                self.store, series_id=item_id, include_segments=True,
+                complete_ratio=rule.complete_ratio,
+                min_play_seconds=rule.min_play_seconds,
+                excluded_libraries=rule.excluded_libraries,
+                excluded_users=rule.excluded_users,
+                excluded_items=rule.excluded_items,
+            )
         else:
-            views = build_views(self.store, item_id=item_id, include_segments=True)
+            views = build_views(
+                self.store, item_id=item_id, include_segments=True,
+                complete_ratio=rule.complete_ratio,
+                min_play_seconds=rule.min_play_seconds,
+                excluded_libraries=rule.excluded_libraries,
+                excluded_users=rule.excluded_users,
+                excluded_items=rule.excluded_items,
+            )
         sessions = sorted(
             views, key=lambda view: view.get("started_at") or "", reverse=True
         )[:50]
+        item_excluded = bool(
+            str(item.get("id") or "") in set(rule.excluded_items)
+            or str(item.get("series_id") or "") in set(rule.excluded_items)
+        )
         return {
             "item": {
                 "id": item["id"],
@@ -2835,6 +2920,7 @@ class Handler(BaseHTTPRequestHandler):
                 "date_created": item.get("date_created"),
                 "size_bytes": size_bytes,
                 "missing": int(item.get("missing") or 0),
+                "excluded": item_excluded,
             },
             "watchers": watchers,
             "episodes": episode_list,

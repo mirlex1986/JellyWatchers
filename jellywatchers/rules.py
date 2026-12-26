@@ -23,6 +23,7 @@ KEY_GAP = "rules_merge_gap_seconds"
 KEY_MIN_PLAY = "rules_min_play_seconds"
 KEY_LIBRARIES = "rules_excluded_libraries"
 KEY_USERS = "rules_excluded_users"
+KEY_ITEMS = "rules_excluded_items"
 KEY_SYNC_INTERVAL = "rules_sync_interval_minutes"
 
 
@@ -63,6 +64,7 @@ class Rules:
     sync_interval_minutes: int = DEFAULT_SYNC_INTERVAL_MINUTES
     excluded_libraries: tuple[str, ...] = ()
     excluded_users: tuple[str, ...] = ()
+    excluded_items: tuple[str, ...] = ()
 
     @property
     def complete_percent(self) -> int:
@@ -78,6 +80,7 @@ class Rules:
             "sync_interval_minutes": self.sync_interval_minutes,
             "excluded_libraries": list(self.excluded_libraries),
             "excluded_users": list(self.excluded_users),
+            "excluded_items": list(self.excluded_items),
         }
 
 
@@ -110,6 +113,7 @@ def load(store: Store, config: Any = None) -> Rules:
         ),
         excluded_libraries=_as_list(meta(KEY_LIBRARIES)),
         excluded_users=_as_list(meta(KEY_USERS)),
+        excluded_items=_as_list(meta(KEY_ITEMS)),
     )
 
 
@@ -156,6 +160,7 @@ def save(store: Store, payload: dict, config: Any = None) -> Rules:
     )
     libraries = _as_list(pick("excluded_libraries", "libraries", current.excluded_libraries))
     users = _as_list(pick("excluded_users", "users", current.excluded_users))
+    items = _as_list(pick("excluded_items", "items", current.excluded_items))
 
     store.set_meta(KEY_COMPLETE, str(percent))
     store.set_meta(KEY_GAP, str(gap))
@@ -163,6 +168,7 @@ def save(store: Store, payload: dict, config: Any = None) -> Rules:
     store.set_meta(KEY_SYNC_INTERVAL, str(sync_interval))
     store.set_meta(KEY_LIBRARIES, json.dumps(list(libraries), ensure_ascii=False))
     store.set_meta(KEY_USERS, json.dumps(list(users), ensure_ascii=False))
+    store.set_meta(KEY_ITEMS, json.dumps(list(items), ensure_ascii=False))
     return Rules(
         complete_ratio=percent / 100.0,
         merge_gap_seconds=gap,
@@ -170,4 +176,5 @@ def save(store: Store, payload: dict, config: Any = None) -> Rules:
         sync_interval_minutes=sync_interval,
         excluded_libraries=libraries,
         excluded_users=users,
+        excluded_items=items,
     )

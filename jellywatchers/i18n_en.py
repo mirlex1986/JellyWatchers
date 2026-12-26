@@ -74,6 +74,7 @@ EN_PHRASES = {'Нет данных': 'No data',
  'Сейчас играет': 'Now playing',
  'Сериал': 'Series',
  'Сериалы': 'Series',
+ 'Эпизод': 'Episode',
  'Смотрят больше всего': 'Most watched',
  'Сортировка': 'Sort',
  'Сохранено': 'Saved',
@@ -164,7 +165,7 @@ EN_PHRASES = {'Нет данных': 'No data',
  'В этот день просмотров не было': 'No plays on this day',
  'Вернуть в учёт': 'Restore to counting',
  'Версия': 'Version',
- 'Влияет на все блоки: порог «досмотрено», окно объединения сессий, минимальную длительность и скрытые библиотеки/зрители.': 'Affects all '
+ 'Влияет на все блоки: порог «досмотрено», окно объединения сессий, минимальную длительность и скрытые библиотеки/зрители/элементы.': 'Affects all '
                                                                                                                              'blocks: '
                                                                                                                              'watched '
                                                                                                                              'threshold, '
@@ -174,7 +175,8 @@ EN_PHRASES = {'Нет данных': 'No data',
                                                                                                                              'minimum '
                                                                                                                              'duration and '
                                                                                                                              'hidden '
-                                                                                                                             'libraries/viewers.',
+                                                                                                                             'libraries/viewers/'
+                                                                                                                             'items.',
  'Возвращено в учёт': 'Restored',
  'Время известно для ${timed} из ${r.plays} просмотров': 'Time known for ${timed} of ${r.plays} plays',
  'Вс': 'Sun',
@@ -219,6 +221,14 @@ EN_PHRASES = {'Нет данных': 'No data',
  'Исключено из учёта': 'Excluded from counting',
  'Исключить библиотеки': 'Exclude libraries',
  'Исключить пользователей': 'Exclude users',
+ 'Исключённые элементы': 'Excluded items',
+ 'Пока ничего не исключено': 'Nothing excluded yet',
+ 'Вернуть': 'Restore',
+ 'Просмотры не учитываются в статистике': 'Plays are not counted in statistics',
+ 'ИСКЛЮЧЁН': 'EXCLUDED',
+ 'Учитывать в статистике': 'Include in statistics',
+ 'Не учитывать в статистике': 'Exclude from statistics',
+ 'Исключён из статистики': 'Excluded from statistics',
  'Источник': 'Source',
  'Июль': 'July',
  'Июнь': 'June',

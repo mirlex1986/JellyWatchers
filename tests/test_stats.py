@@ -767,6 +767,7 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(value.sync_interval_minutes, 15)
         self.assertEqual(value.excluded_libraries, ())
         self.assertEqual(value.excluded_users, ())
+        self.assertEqual(value.excluded_items, ())
 
     def test_save_validates_and_deduplicates(self):
         saved = rules.save(self.store, {
@@ -776,6 +777,7 @@ class RulesTest(unittest.TestCase):
             "sync_interval_minutes": 5,
             "excluded_libraries": ["Фильмы", "Фильмы", " Сериалы "],
             "excluded_users": ["u1", "u1"],
+            "excluded_items": ["m1", "m1", " s1 "],
         })
         self.assertEqual(saved.complete_ratio, 0.7)
         self.assertEqual(saved.merge_gap_seconds, 300)
@@ -783,7 +785,9 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(saved.sync_interval_minutes, 5)
         self.assertEqual(saved.excluded_libraries, ("Фильмы", "Сериалы"))
         self.assertEqual(saved.excluded_users, ("u1",))
+        self.assertEqual(saved.excluded_items, ("m1", "s1"))
         self.assertEqual(rules.load(self.store), saved)
+        self.assertEqual(saved.to_dict()["excluded_items"], ["m1", "s1"])
 
     def test_values_are_clamped(self):
         saved = rules.save(self.store, {
@@ -844,6 +848,58 @@ class RuleEffectsTest(unittest.TestCase):
         )
         rules.save(self.store, {"excluded_users": ["u1"]})
         self.assertEqual(self.handler.all_plays(), [])
+
+    def test_excluded_items_remove_movie_episode_and_status_only(self):
+        self.store.execute(
+            "INSERT INTO items(id,name,type,series_id,series_name,run_ticks,updated_at) VALUES"
+            "('s1','Сериал 1','Series',NULL,NULL,1000000000,?),"
+            "('e1','Серия 1','Episode','s1','Сериал 1',1000000000,?),"
+            "('s2','Сериал 2','Series',NULL,NULL,1000000000,?),"
+            "('e2','Серия 2','Episode','s2','Сериал 2',1000000000,?)",
+            (self.now,) * 4,
+        )
+        self.session("u1", "m1", 60)
+        self.session("u1", "e1", 60)
+        self.session("u1", "e2", 60)
+        rules.save(self.store, {"excluded_items": ["m1", "s1"]})
+        self.assertEqual(
+            {p["item_id"] for p in self.handler.all_plays()}, {"e2"}
+        )
+        # Флаг Played из Jellyfin по эпизоду исключённого сериала тоже не считается.
+        self.store.execute(
+            "INSERT INTO user_item_status(user_id,item_id,played,last_played_at,updated_at) "
+            "VALUES('u2','e1',1,?,?)",
+            (self.now, self.now),
+        )
+        self.assertEqual(
+            {(p["user_id"], p["item_id"]) for p in self.handler.all_plays()}, {("u1", "e2")}
+        )
+
+    def test_excluded_items_are_filtered_in_history_and_daily(self):
+        self.session("u1", "m1", 60)
+        self.session("u2", "m2", 60)
+        rules.save(self.store, {"excluded_items": ["m1"]})
+        history = self.handler._history({})
+        self.assertEqual({p["item_id"] for p in history}, {"m2"})
+        daily = self.handler._daily({})
+        self.assertEqual(sum(entry["plays"] for entry in daily), 1)
+
+    def test_excluded_items_are_filtered_in_clients_and_listed(self):
+        self.store.execute(
+            "INSERT INTO session_devices(session_id,user_id,item_id,client,device,"
+            "device_key,started_at,last_seen_at,seconds) VALUES"
+            "(1,'u1','m1','Web','TV','k1',?,?,60),"
+            "(2,'u2','m2','Web','TV','k2',?,?,60)",
+            (self.now, self.now, self.now, self.now),
+        )
+        rules.save(self.store, {"excluded_items": ["m1"]})
+        clients = self.handler._clients({})
+        self.assertEqual(sum(entry["plays"] for entry in clients["clients"]), 1)
+        listed = self.handler._excluded_items()
+        self.assertEqual(listed["excluded"], ["m1"])
+        self.assertEqual(listed["items"][0]["name"], "Фильм 1")
+        self.assertEqual(listed["items"][0]["id"], "m1")
+        self.assertEqual(listed["items"][0]["type"], "Movie")
 
     def test_min_seconds_filters_short_sessions(self):
         self.session("u1", "m1", 2)
