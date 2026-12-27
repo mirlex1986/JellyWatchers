@@ -49,6 +49,7 @@ ERRORS_EN = {
     "invalid_current_password": "Current password is incorrect",
     "password_too_short": "Password must be at least 6 characters",
     "password_change_failed": "Could not change the password",
+    "invalid_scope": "Scope must be all or item",
 }
 
 LANG_LABELS = {

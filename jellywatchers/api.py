@@ -227,9 +227,12 @@ class Handler(BaseHTTPRequestHandler):
             if image_type not in {"Primary", "Backdrop", "Logo", "Banner", "Thumb", "Box", "BoxRear"}:
                 image_type = "Primary"
 
-        cached = images.lookup(self.config, object_id, image_type, width)
-        if cached:
-            return self._send_image(*cached)
+        cached = images.lookup_entry(
+            self.config, object_id, image_type, width, allow_smaller=False
+        )
+        rule = rules.load(self.store, getattr(self, "config", None))
+        if cached and images.is_fresh(cached[0], rule.image_cache_days):
+            return self._send_image(cached[1], cached[2])
 
         client = JellyfinClient(
             self.config.jellyfin_url, self.config.jellyfin_api_key, self.config.device_id
@@ -238,21 +241,77 @@ class Handler(BaseHTTPRequestHandler):
             remote = f"/Users/{quote(object_id, safe='')}/Images/Primary"
         else:
             remote = f"/Items/{quote(object_id, safe='')}/Images/{image_type}"
+        response = None
         try:
-            result = client.get_bytes(remote, {"MaxWidth": width})
+            response = images.fetch_remote(
+                client,
+                remote,
+                width,
+                images.validators(cached[0]) if cached else {},
+            )
         except Exception:
-            result = None
+            response = None
+        if cached:
+            status = int((response or {}).get("status") or 0)
+            if status == 304:
+                images.mark_checked(cached[0], response)
+                return self._send_image(cached[1], cached[2])
+            body = (response or {}).get("body")
+            if status == 200 and body:
+                content_type = str(response.get("content_type") or "image/jpeg")
+                images.store(
+                    self.config,
+                    object_id,
+                    image_type,
+                    width,
+                    content_type,
+                    bytes(body),
+                    store_db=self.store,
+                    etag=str(response.get("etag") or ""),
+                    last_modified=str(response.get("last_modified") or ""),
+                )
+                return self._send_image(content_type, bytes(body))
+            if status in (404, 410):
+                images.mark_checked(cached[0], response)
+            return self._send_image(cached[1], cached[2])
+
+        result = None
+        if response and int(response.get("status") or 0) == 200 and response.get("body"):
+            result = (
+                str(response.get("content_type") or "image/jpeg"),
+                bytes(response.get("body") or b""),
+            )
+            etag = str(response.get("etag") or "")
+            last_modified = str(response.get("last_modified") or "")
+        else:
+            etag = ""
+            last_modified = ""
         if result is None and parts[3] == "item":
             result = self._image_by_name(client, object_id, image_type, width)
         if result is None and parts[3] == "person":
             result = external_images.fetch_person(self.config, self.store, object_id, width)
         if result is None:
+            # Для удалённого из Jellyfin элемента остаётся только кэш; если
+            # есть лишь меньший размер, показываем его вместо 404.
+            fallback = images.lookup(self.config, object_id, image_type, width)
+            if fallback:
+                return self._send_image(*fallback)
             self.send_response(404)
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
         content_type, body = result
-        images.store(self.config, object_id, image_type, width, content_type, body)
+        images.store(
+            self.config,
+            object_id,
+            image_type,
+            width,
+            content_type,
+            body,
+            store_db=self.store,
+            etag=etag,
+            last_modified=last_modified,
+        )
         self._send_image(content_type, body)
 
     def _send_image(self, content_type: str, body: bytes) -> None:
@@ -412,6 +471,7 @@ class Handler(BaseHTTPRequestHandler):
         context.update(state)
         context["auth"] = state
         context["app_version"] = __version__
+        context["image_rev"] = images.revision(self.store)
         if extra:
             context.update(extra)
         html = i18n.render_html(template, context["lang"], context)
@@ -594,6 +654,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/settings/rules": lambda: self._json(
                 rules.load(self.store, getattr(self, "config", None)).to_dict()
             ),
+            "/api/settings/excluded-items": lambda: self._json(self._excluded_items()),
         }
         handler = routes.get(path)
         return handler() if handler else self._json({"error": "not found", "error_code": "not_found"}, 404)
@@ -648,6 +709,8 @@ class Handler(BaseHTTPRequestHandler):
             "/api/actors/scan-interval",
             "/api/actors/ignore",
             "/api/settings/rules",
+            "/api/settings/image-cache",
+            "/api/images/refresh",
             "/api/keeper/settings",
             "/api/auth/password",
             "/webhook/jellyfin",
@@ -724,6 +787,37 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, TypeError) as exc:
                 return self._json({"error": str(exc)}, 400)
             return self._json(result.to_dict())
+        if path == "/api/settings/image-cache":
+            payload = self._read_json()
+            if payload is None:
+                return
+            try:
+                result = rules.save(self.store, payload, self.config)
+            except (ValueError, TypeError) as exc:
+                return self._json({"error": str(exc)}, 400)
+            return self._json(result.to_dict())
+        if path == "/api/images/refresh":
+            payload = self._read_json()
+            if payload is None:
+                return
+            scope = str(payload.get("scope") or "all").strip().lower()
+            if scope not in ("all", "item"):
+                return self._json(
+                    {"error": "scope должен быть all или item", "error_code": "invalid_scope"},
+                    400,
+                )
+            if scope == "item":
+                item_id = str(payload.get("item_id") or "").strip()
+                if not item_id:
+                    return self._json(
+                        {"error": "item_id обязателен", "error_code": "item_id_required"},
+                        400,
+                    )
+                cleared = images.clear(self.config, item_id)
+            else:
+                cleared = images.clear(self.config)
+            revision = images.bump_revision(self.store)
+            return self._json({"ok": True, "cleared": cleared, "revision": revision})
         if path == "/api/keeper/settings":
             payload = self._read_json()
             if payload is None:
@@ -984,6 +1078,7 @@ class Handler(BaseHTTPRequestHandler):
             min_play_seconds=rule.min_play_seconds,
             excluded_libraries=rule.excluded_libraries,
             excluded_users=rule.excluded_users,
+            excluded_items=rule.excluded_items,
         )
         result = []
         for view in views:
@@ -1516,6 +1611,7 @@ class Handler(BaseHTTPRequestHandler):
             min_play_seconds=rule.min_play_seconds,
             excluded_libraries=rule.excluded_libraries,
             excluded_users=rule.excluded_users,
+            excluded_items=rule.excluded_items,
         )
         # Чем длиннее период, тем крупнее корзина, иначе график не помещается.
         if days is None:
@@ -1668,6 +1764,7 @@ class Handler(BaseHTTPRequestHandler):
             min_play_seconds=rule.min_play_seconds,
             excluded_libraries=rule.excluded_libraries,
             excluded_users=rule.excluded_users,
+            excluded_items=rule.excluded_items,
         )
         if watched_only:
             rows = [row for row in rows if self._is_watched(row)]
@@ -1694,6 +1791,14 @@ class Handler(BaseHTTPRequestHandler):
             marks = ",".join("?" for _ in rule.excluded_libraries)
             sql += f" AND COALESCE(i.library,'') NOT IN ({marks})"
             params.extend(rule.excluded_libraries)
+        if rule.excluded_items:
+            marks = ",".join("?" for _ in rule.excluded_items)
+            sql += (
+                f" AND COALESCE(s.item_id,'') NOT IN ({marks})"
+                f" AND COALESCE(i.series_id,'') NOT IN ({marks})"
+            )
+            params.extend(rule.excluded_items)
+            params.extend(rule.excluded_items)
         if since:
             sql += " AND s.last_played_at>=?"
             params.append(since)
@@ -1909,7 +2014,71 @@ class Handler(BaseHTTPRequestHandler):
         sub = dict(query)
         sub["watched_only"] = ["1"]
         sub["limit"] = [str(self._param_int(query, "limit", 100, 1, 100))]
-        return self._items(sub, require_complete_series=False)
+        rows = self._items(sub, require_complete_series=False)
+        return self._actor_item_roles(rows, person_id)
+
+    def _actor_item_roles(self, rows: list[dict], person_id: str) -> list[dict]:
+        """Добавить роли актёра из item_people к его тайтлам."""
+        if not rows:
+            return rows
+        _, aliases, _ = self._people_index()
+        target = self._canonical_person(person_id, aliases)
+        alias_ids = {
+            str(alias_id)
+            for alias_id, canonical_id in aliases.items()
+            if self._canonical_person(canonical_id, aliases) == target
+        }
+        alias_ids.add(target)
+        alias_ids.add(str(person_id))
+        marks = ",".join("?" for _ in alias_ids)
+        role_rows = self.store.query(
+            "SELECT ip.item_id, ip.role, i.series_id, i.series_name, i.type AS item_type "
+            "FROM item_people ip LEFT JOIN items i ON i.id=ip.item_id "
+            f"WHERE ip.type='Actor' AND ip.person_id IN ({marks}) "
+            "AND ip.role IS NOT NULL AND TRIM(ip.role)<>'' "
+            "ORDER BY CASE i.type WHEN 'Series' THEN 0 WHEN 'Movie' THEN 0 "
+            "WHEN 'Season' THEN 1 ELSE 2 END, ip.item_id, ip.role",
+            sorted(alias_ids),
+        )
+        by_item: dict[str, list[str]] = {}
+        by_series: dict[str, list[str]] = {}
+        by_series_name: dict[str, list[str]] = {}
+        for row in role_rows:
+            item_id = str(row["item_id"] or "")
+            role = str(row["role"] or "").strip()
+            if not role:
+                continue
+            for mapping, key in (
+                (by_item, item_id),
+                (by_series, str(row["series_id"] or "")),
+                (
+                    by_series_name,
+                    str(row["series_name"] or "").strip().casefold(),
+                ),
+            ):
+                if key:
+                    values = mapping.setdefault(key, [])
+                    if role not in values:
+                        values.append(role)
+        result = []
+        for row in rows:
+            roles: list[str] = []
+            item_id = str(row.get("item_id") or "")
+            if row.get("kind") == "series" or row.get("item_type") == "Series":
+                series_id = str(row.get("series_id") or item_id)
+                series_name = str(row.get("series_name") or "").strip().casefold()
+                candidates = (
+                    by_item.get(series_id, [])
+                    + by_series.get(series_id, [])
+                    + by_series_name.get(series_name, [])
+                )
+            else:
+                candidates = by_item.get(item_id, [])
+            for role in candidates:
+                if role and role not in roles:
+                    roles.append(role)
+            result.append({**row, "roles": roles})
+        return result
 
     def _actor_people(self) -> dict:
         people, aliases, canonical = self._people_index()
@@ -2033,6 +2202,8 @@ class Handler(BaseHTTPRequestHandler):
             )
             if (play.get("started_at") or "") < until
         ]
+        rule = rules.load(self.store, getattr(self, "config", None))
+        excluded_items = set(rule.excluded_items)
         meta = {
             row["id"]: row
             for row in self.store.query(
@@ -2043,15 +2214,19 @@ class Handler(BaseHTTPRequestHandler):
         series_total: dict[str, int] = {}
         for row in meta.values():
             if row["type"] == "Episode":
+                if row["id"] in excluded_items or (row.get("series_id") or "") in excluded_items:
+                    continue
                 key = row["series_id"] or row["series_name"] or ""
                 if key:
                     series_total[key] = series_total.get(key, 0) + 1
         series_seen: dict[tuple[str, str], int] = {}
         for row in self.store.query(
-            "SELECT s.user_id, i.series_id, i.series_name "
+            "SELECT s.user_id, s.item_id, i.series_id, i.series_name "
             "FROM user_item_status s JOIN items i ON i.id=s.item_id "
             "WHERE s.played=1 AND i.type='Episode'"
         ):
+            if row["item_id"] in excluded_items or (row["series_id"] or "") in excluded_items:
+                continue
             key = row["series_id"] or row["series_name"] or ""
             if not key:
                 continue
@@ -2206,7 +2381,7 @@ class Handler(BaseHTTPRequestHandler):
             "d.transcode AS transcode, d.seconds AS seconds, d.user_id AS user_id "
             "FROM session_devices d"
         )
-        if rule.excluded_libraries:
+        if rule.excluded_libraries or rule.excluded_items:
             sql += " LEFT JOIN items i ON i.id=d.item_id"
         params: list = []
         conditions: list[str] = []
@@ -2224,6 +2399,12 @@ class Handler(BaseHTTPRequestHandler):
             marks = ",".join("?" for _ in rule.excluded_libraries)
             conditions.append(f"COALESCE(i.library,'') NOT IN ({marks})")
             params.extend(rule.excluded_libraries)
+        if rule.excluded_items:
+            marks = ",".join("?" for _ in rule.excluded_items)
+            conditions.append(f"COALESCE(d.item_id,'') NOT IN ({marks})")
+            conditions.append(f"COALESCE(i.series_id,'') NOT IN ({marks})")
+            params.extend(rule.excluded_items)
+            params.extend(rule.excluded_items)
         if conditions:
             sql += " WHERE " + " AND ".join(conditions)
         slices = self.store.query(sql, params)
@@ -2236,6 +2417,7 @@ class Handler(BaseHTTPRequestHandler):
                 min_play_seconds=rule.min_play_seconds,
                 excluded_libraries=rule.excluded_libraries,
                 excluded_users=rule.excluded_users,
+                excluded_items=rule.excluded_items,
             )
             for view in views:
                 self._collect_client(clients, view.get("client") or "Неизвестно", view)
@@ -2429,6 +2611,36 @@ class Handler(BaseHTTPRequestHandler):
             "episodes_by_series": episodes_by_series,
         }
 
+    def _excluded_items(self) -> dict:
+        rule = rules.load(self.store, getattr(self, "config", None))
+        excluded = list(rule.excluded_items)
+        if not excluded:
+            return {"items": [], "excluded": []}
+        cats = {
+            str(row["id"]): row
+            for row in self.store.query(
+                "SELECT id, name, type, series_name, missing, library FROM catalog_items"
+            )
+        }
+        hist = {
+            str(row["id"]): row
+            for row in self.store.query(
+                "SELECT id, name, type, series_name, missing FROM items"
+            )
+        }
+        items = []
+        for item_id in excluded:
+            row = cats.get(item_id) or hist.get(item_id) or {}
+            items.append({
+                "id": item_id,
+                "name": row.get("name") or item_id,
+                "type": row.get("type") or "",
+                "series_name": row.get("series_name") or "",
+                "library": row.get("library") or "",
+                "missing": int(row.get("missing") or 0),
+            })
+        return {"items": items, "excluded": excluded}
+
     def _library_list(self, query: dict) -> dict:
         ctx = self._catalog_context()
         items = ctx["items"]
@@ -2444,6 +2656,15 @@ class Handler(BaseHTTPRequestHandler):
         sort = (query.get("sort") or ["recent"])[0].strip().lower()
         stale_days = self._param_int(query, "stale_days", 90, 1, 3650)
         recent_days = self._param_int(query, "recent_days", 30, 1, 3650)
+        rule = rules.load(self.store, getattr(self, "config", None))
+        excluded_items = set(rule.excluded_items)
+
+        def is_excluded(item: dict) -> bool:
+            return bool(
+                str(item.get("id") or "") in excluded_items
+                or str(item.get("series_id") or "") in excluded_items
+            )
+
         now = utc_now()
         stale_cutoff = iso(now - timedelta(days=stale_days))
         recent_cutoff = iso(now - timedelta(days=recent_days))
@@ -2486,6 +2707,7 @@ class Handler(BaseHTTPRequestHandler):
                 ][:3],
                 "last_played": last_played,
                 "user_watched": user_watched,
+                "excluded": is_excluded(item),
                 "total_episodes": None,
                 "episodes_watched": None,
                 "progress_pct": None,
@@ -2558,6 +2780,7 @@ class Handler(BaseHTTPRequestHandler):
                 ][:3],
                 "last_played": last_played,
                 "user_watched": user_watched,
+                "excluded": is_excluded(item),
                 "total_episodes": total_eps,
                 "episodes_watched": len(watched_episode_ids),
                 "progress_pct": progress,
@@ -2684,6 +2907,7 @@ class Handler(BaseHTTPRequestHandler):
         item = self.store.one("SELECT * FROM catalog_items WHERE id=?", (item_id,))
         if not item:
             return {"error": "Элемент не найден", "error_code": "item_not_found"}
+        rule = rules.load(self.store, getattr(self, "config", None))
         ctx = self._catalog_context()
         statuses = ctx["statuses"]
         status_map = ctx["status_map"]
@@ -2814,12 +3038,30 @@ class Handler(BaseHTTPRequestHandler):
             )
         ]
         if is_series:
-            views = build_views(self.store, series_id=item_id, include_segments=True)
+            views = build_views(
+                self.store, series_id=item_id, include_segments=True,
+                complete_ratio=rule.complete_ratio,
+                min_play_seconds=rule.min_play_seconds,
+                excluded_libraries=rule.excluded_libraries,
+                excluded_users=rule.excluded_users,
+                excluded_items=rule.excluded_items,
+            )
         else:
-            views = build_views(self.store, item_id=item_id, include_segments=True)
+            views = build_views(
+                self.store, item_id=item_id, include_segments=True,
+                complete_ratio=rule.complete_ratio,
+                min_play_seconds=rule.min_play_seconds,
+                excluded_libraries=rule.excluded_libraries,
+                excluded_users=rule.excluded_users,
+                excluded_items=rule.excluded_items,
+            )
         sessions = sorted(
             views, key=lambda view: view.get("started_at") or "", reverse=True
         )[:50]
+        item_excluded = bool(
+            str(item.get("id") or "") in set(rule.excluded_items)
+            or str(item.get("series_id") or "") in set(rule.excluded_items)
+        )
         return {
             "item": {
                 "id": item["id"],
@@ -2840,6 +3082,7 @@ class Handler(BaseHTTPRequestHandler):
                 "date_created": item.get("date_created"),
                 "size_bytes": size_bytes,
                 "missing": int(item.get("missing") or 0),
+                "excluded": item_excluded,
             },
             "watchers": watchers,
             "episodes": episode_list,

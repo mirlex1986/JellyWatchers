@@ -150,6 +150,20 @@ def run_sync_cycle(store: Store, client: JellyfinClient, config: Config) -> None
     except Exception as exc:
         print(f"[sync] восстановление времени пропущено: {exc}", flush=True)
 
+    if config is not None and getattr(config, "data_dir", None):
+        try:
+            current = rules.load(store, config)
+            warmed = images.warm(
+                config, store, client, ttl_days=current.image_cache_days
+            )
+            if warmed["saved"]:
+                print(
+                    f"[sync] кэш постеров обновлён: {warmed['saved']}",
+                    flush=True,
+                )
+        except Exception as exc:
+            print(f"[sync] кэш постеров пропущен: {exc}", flush=True)
+
     print(
         f"[sync] новых элементов {found['added']}, отсутствуют {check['missing']}, "
         f"восстановлено времени {fixed['fixed']} из {fixed['checked']}, "
@@ -360,7 +374,9 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"Восстановление времени пропущено: {exc}", flush=True)
 
             try:
-                warmed = images.warm(config, store, client)
+                warmed = images.warm(
+                    config, store, client, ttl_days=rule.image_cache_days
+                )
                 print(
                     f"Кэш постеров: {warmed['saved']} новых из {warmed['items']} элементов, "
                     f"{warmed['users']} пользователей и {warmed['people']} актёров",

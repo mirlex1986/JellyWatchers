@@ -1,9 +1,12 @@
 """Регрессионные тесты единого источника просмотров и ключей сессий."""
 
 import json
+import os
 import tempfile
+import time
 import unittest
 from datetime import timedelta
+from unittest import mock
 
 from jellywatchers.api import Handler
 from jellywatchers.collector import Collector
@@ -11,7 +14,7 @@ from jellywatchers.config import Config
 from jellywatchers.db import Store, iso, utc_now
 from jellywatchers.history import save_item_people, trim_item_people
 from jellywatchers.images import lookup as image_lookup, store as image_store
-from jellywatchers import people, rules
+from jellywatchers import images, people, rules
 from jellywatchers.sessions import merge_continuations
 from jellywatchers.views import build_views
 
@@ -567,11 +570,11 @@ class ActorTopTest(unittest.TestCase):
             (person_id, name, None),
         )
 
-    def cast(self, item_id, person_id):
+    def cast(self, item_id, person_id, role=None):
         self.store.execute(
-            "INSERT OR IGNORE INTO item_people(item_id,person_id,name,type) "
-            "VALUES(?,?,?,'Actor')",
-            (item_id, person_id, "Actor"),
+            "INSERT OR IGNORE INTO item_people(item_id,person_id,name,type,role) "
+            "VALUES(?,?,?,'Actor',?)",
+            (item_id, person_id, "Actor", role),
         )
 
     def played(self, user_id, item_id):
@@ -669,6 +672,34 @@ class ActorTopTest(unittest.TestCase):
         items = self.handler._actor_items({"person_id": ["p1"], "limit": ["100"]})
         self.assertEqual([row["item_name"] for row in items], ["Сериал"])
         self.assertEqual(items[0]["plays"], 1)
+
+    def test_actor_items_include_roles_for_movies_and_series(self):
+        self.item("m1", "Фильм")
+        self.item("e1", "S01E01", "Episode", "s1", "Сериал")
+        self.item("e2", "S01E02", "Episode", "s1", "Сериал")
+        self.person("p1", "Владимир Вдовиченков")
+        self.person("p2", "Vladimir Vdovichenkov")
+        self.cast("m1", "p1", "Герой")
+        self.cast("e1", "p2", "Никонов")
+        self.cast("e2", "p2", "Никонов")
+        self.store.execute(
+            "INSERT INTO person_aliases(alias_id,canonical_id,alias_name) "
+            "VALUES('p2','p1','Vladimir Vdovichenkov')"
+        )
+        self.played("u1", "m1")
+        self.played("u1", "e1")
+        rows = self.handler._actor_items({"person_id": ["p1"], "limit": ["100"]})
+        by_name = {row["item_name"]: row for row in rows}
+        self.assertEqual(by_name["Фильм"]["roles"], ["Герой"])
+        self.assertEqual(by_name["Сериал"]["roles"], ["Никонов"])
+
+    def test_actor_items_omit_empty_roles(self):
+        self.item("m1", "Фильм")
+        self.person("p1", "Актёр")
+        self.cast("m1", "p1")
+        self.played("u1", "m1")
+        rows = self.handler._actor_items({"person_id": ["p1"], "limit": ["100"]})
+        self.assertEqual(rows[0]["roles"], [])
 
     def test_global_and_user_actor_tops_differ(self):
         for item_id in ("m1", "m2"):
@@ -768,6 +799,309 @@ class ImageCacheTest(unittest.TestCase):
         image_store(self.config, "m1", "Backdrop", 900, "image/jpeg", b"d")
         self.assertEqual(image_lookup(self.config, "m1", "Backdrop", 1200)[1], b"d")
 
+    def test_allow_smaller_false_does_not_return_smaller_version(self):
+        image_store(self.config, "m1", "Primary", 80, "image/jpeg", b"small")
+        self.assertIsNone(
+            image_lookup(self.config, "m1", "Primary", 1200, allow_smaller=False)
+        )
+        image_store(self.config, "m1", "Primary", 160, "image/jpeg", b"large")
+        self.assertEqual(
+            image_lookup(self.config, "m1", "Primary", 150, allow_smaller=False)[1],
+            b"large",
+        )
+
+    def test_warm_fetches_larger_photo_when_only_smaller_cached(self):
+        image_store(self.config, "m1", "Primary", 80, "image/jpeg", b"small")
+        client = mock.MagicMock()
+        client.get_bytes.return_value = ("image/jpeg", b"260")
+        fetched = images._fetch(
+            self.config, "m1", "Primary", "/Items/m1/Images/Primary", 260, client
+        )
+        self.assertTrue(fetched)
+        self.assertEqual(image_lookup(self.config, "m1", "Primary", 260)[1], b"260")
+
+    def test_image_endpoint_fetches_highres_instead_of_upscaling_small_cache(self):
+        image_store(self.config, "m1", "Primary", 80, "image/jpeg", b"small")
+        handler = Handler.__new__(Handler)
+        handler.config = self.config
+        handler.store = make_store()
+        self.addCleanup(handler.store.close)
+        sent = []
+        handler._send_image = lambda content_type, body: sent.append(
+            (content_type, body)
+        )
+        client = mock.MagicMock()
+        client.get_bytes.return_value = ("image/jpeg", b"large")
+        with mock.patch(
+            "jellywatchers.api.JellyfinClient", return_value=client
+        ):
+            handler._image(
+                "/api/image/item/m1", {"width": ["1200"], "type": ["Primary"]}
+            )
+        self.assertEqual(sent, [("image/jpeg", b"large")])
+        client.get_bytes.assert_called_once_with(
+            "/Items/m1/Images/Primary", {"MaxWidth": 1200}
+        )
+        self.assertEqual(image_lookup(self.config, "m1", "Primary", 1200)[1], b"large")
+
+    def test_image_endpoint_falls_back_to_smaller_cache_for_missing_remote(self):
+        image_store(self.config, "m1", "Primary", 80, "image/jpeg", b"small")
+        handler = Handler.__new__(Handler)
+        handler.config = self.config
+        handler.store = make_store()
+        self.addCleanup(handler.store.close)
+        sent = []
+        handler._send_image = lambda content_type, body: sent.append(
+            (content_type, body)
+        )
+        client = mock.MagicMock()
+        client.get_bytes.side_effect = RuntimeError("offline")
+        with mock.patch(
+            "jellywatchers.api.JellyfinClient", return_value=client
+        ):
+            handler._image(
+                "/api/image/item/m1", {"width": ["1200"], "type": ["Primary"]}
+            )
+        self.assertEqual(sent, [("image/jpeg", b"small")])
+
+    def _handler(self):
+        handler = Handler.__new__(Handler)
+        handler.config = self.config
+        handler.store = make_store()
+        self.addCleanup(handler.store.close)
+        return handler
+
+    def _image_handler(self, sent):
+        handler = self._handler()
+        handler._send_image = lambda content_type, body: sent.append(
+            (content_type, body)
+        )
+        return handler
+
+    def test_store_writes_metadata_and_freshness_expires(self):
+        image_store(
+            self.config, "m1", "Primary", 260, "image/jpeg", b"a",
+            etag='W/"1"', last_modified="Mon, 01 Jan 2024 00:00:00 GMT",
+        )
+        entry = images.lookup_entry(self.config, "m1", "Primary", 260)
+        self.assertIsNotNone(entry)
+        path = entry[0]
+        self.assertTrue(os.path.exists(path))
+        self.assertEqual(
+            images.validators(path),
+            {
+                "If-None-Match": 'W/"1"',
+                "If-Modified-Since": "Mon, 01 Jan 2024 00:00:00 GMT",
+            },
+        )
+        self.assertTrue(images.is_fresh(path, 7))
+        with mock.patch(
+            "jellywatchers.images.time.time", return_value=time.time() + 8 * 86400
+        ):
+            self.assertFalse(images.is_fresh(path, 7))
+
+    def test_fetch_skips_fresh_cache_and_revalidates_stale(self):
+        store_db = make_store()
+        self.addCleanup(store_db.close)
+        image_store(
+            self.config, "m1", "Primary", 260, "image/jpeg", b"old",
+            store_db=store_db, etag='W/"1"', last_modified="Mon",
+        )
+        revision = images.revision(store_db)
+        self.assertEqual(revision, 1)
+        client = mock.MagicMock()
+        self.assertFalse(images._fetch(
+            self.config, "m1", "Primary", "/Items/m1/Images/Primary",
+            260, client, ttl_days=7, store_db=store_db,
+        ))
+        client.get_image.assert_not_called()
+
+        client.get_image.return_value = {
+            "status": 200, "content_type": "image/jpeg", "body": b"new",
+            "etag": 'W/"2"', "last_modified": "Tue",
+        }
+        with mock.patch(
+            "jellywatchers.images.time.time", return_value=time.time() + 8 * 86400
+        ):
+            self.assertTrue(images._fetch(
+                self.config, "m1", "Primary", "/Items/m1/Images/Primary",
+                260, client, ttl_days=7, store_db=store_db,
+            ))
+        client.get_image.assert_called_once_with(
+            "/Items/m1/Images/Primary", {"MaxWidth": 260},
+            validators={"If-None-Match": 'W/"1"', "If-Modified-Since": "Mon"},
+        )
+        self.assertEqual(image_lookup(self.config, "m1", "Primary", 260)[1], b"new")
+        self.assertEqual(images.revision(store_db), revision + 1)
+        path = images.lookup_entry(self.config, "m1", "Primary", 260)[0]
+        self.assertEqual(
+            images.validators(path),
+            {"If-None-Match": 'W/"2"', "If-Modified-Since": "Tue"},
+        )
+
+    def test_fetch_304_keeps_cache_and_refreshes_checked_at(self):
+        store_db = make_store()
+        self.addCleanup(store_db.close)
+        image_store(
+            self.config, "m1", "Primary", 260, "image/jpeg", b"old",
+            store_db=store_db, etag='W/"1"', last_modified="Mon",
+        )
+        revision = images.revision(store_db)
+        path = images.lookup_entry(self.config, "m1", "Primary", 260)[0]
+        previous = images.checked_at(path)
+        client = mock.MagicMock()
+        client.get_image.return_value = {
+            "status": 304, "content_type": "image/jpeg", "body": b"",
+            "etag": 'W/"1"', "last_modified": "Mon",
+        }
+        future = time.time() + 8 * 86400
+        with mock.patch("jellywatchers.images.time.time", return_value=future):
+            self.assertFalse(images._fetch(
+                self.config, "m1", "Primary", "/Items/m1/Images/Primary",
+                260, client, ttl_days=7, store_db=store_db,
+            ))
+        self.assertEqual(image_lookup(self.config, "m1", "Primary", 260)[1], b"old")
+        self.assertGreater(images.checked_at(path), previous)
+        self.assertTrue(images.is_fresh(path, 7))
+        self.assertEqual(images.revision(store_db), revision)
+
+    def test_fetch_force_skips_fresh_cache_and_validators(self):
+        store_db = make_store()
+        self.addCleanup(store_db.close)
+        image_store(
+            self.config, "m1", "Primary", 260, "image/jpeg", b"old",
+            store_db=store_db, etag='W/"1"', last_modified="Mon",
+        )
+        client = mock.MagicMock()
+        client.get_image.return_value = {
+            "status": 200, "content_type": "image/jpeg", "body": b"forced",
+            "etag": 'W/"3"', "last_modified": "Wed",
+        }
+        self.assertTrue(images._fetch(
+            self.config, "m1", "Primary", "/Items/m1/Images/Primary",
+            260, client, ttl_days=30, force=True, store_db=store_db,
+        ))
+        client.get_image.assert_called_once_with(
+            "/Items/m1/Images/Primary", {"MaxWidth": 260}, validators={},
+        )
+        self.assertEqual(image_lookup(self.config, "m1", "Primary", 260)[1], b"forced")
+
+    def test_image_endpoint_serves_fresh_cache_without_remote(self):
+        handler = self._handler()
+        image_store(
+            self.config, "m1", "Primary", 260, "image/jpeg", b"cached",
+            store_db=handler.store,
+        )
+        sent = []
+        handler._send_image = lambda content_type, body: sent.append(
+            (content_type, body)
+        )
+        with mock.patch("jellywatchers.api.JellyfinClient") as client_cls:
+            handler._image(
+                "/api/image/item/m1", {"width": ["260"], "type": ["Primary"]}
+            )
+        self.assertEqual(sent, [("image/jpeg", b"cached")])
+        client_cls.assert_not_called()
+
+    def test_image_endpoint_revalidates_stale_cache_and_bumps_revision(self):
+        handler = self._handler()
+        image_store(
+            self.config, "m1", "Primary", 1200, "image/jpeg", b"old",
+            store_db=handler.store, etag='W/"1"', last_modified="Mon",
+        )
+        sent = []
+        handler._send_image = lambda content_type, body: sent.append(
+            (content_type, body)
+        )
+        client = mock.MagicMock()
+        client.get_image.return_value = {
+            "status": 200, "content_type": "image/jpeg", "body": b"new",
+            "etag": 'W/"2"', "last_modified": "Tue",
+        }
+        with mock.patch(
+            "jellywatchers.api.JellyfinClient", return_value=client
+        ), mock.patch(
+            "jellywatchers.images.time.time", return_value=time.time() + 8 * 86400
+        ):
+            handler._image(
+                "/api/image/item/m1", {"width": ["1200"], "type": ["Primary"]}
+            )
+        self.assertEqual(sent, [("image/jpeg", b"new")])
+        client.get_image.assert_called_once_with(
+            "/Items/m1/Images/Primary", {"MaxWidth": 1200},
+            validators={"If-None-Match": 'W/"1"', "If-Modified-Since": "Mon"},
+        )
+        self.assertEqual(image_lookup(self.config, "m1", "Primary", 1200)[1], b"new")
+        self.assertEqual(images.revision(handler.store), 2)
+
+    def test_image_endpoint_keeps_stale_cache_on_304(self):
+        handler = self._handler()
+        image_store(
+            self.config, "m1", "Primary", 1200, "image/jpeg", b"old",
+            store_db=handler.store, etag='W/"1"', last_modified="Mon",
+        )
+        sent = []
+        handler._send_image = lambda content_type, body: sent.append(
+            (content_type, body)
+        )
+        client = mock.MagicMock()
+        client.get_image.return_value = {
+            "status": 304, "content_type": "image/jpeg", "body": b"",
+            "etag": 'W/"1"', "last_modified": "Mon",
+        }
+        with mock.patch(
+            "jellywatchers.api.JellyfinClient", return_value=client
+        ), mock.patch(
+            "jellywatchers.images.time.time", return_value=time.time() + 8 * 86400
+        ):
+            handler._image(
+                "/api/image/item/m1", {"width": ["1200"], "type": ["Primary"]}
+            )
+        self.assertEqual(sent, [("image/jpeg", b"old")])
+        self.assertEqual(images.revision(handler.store), 1)
+
+    def test_refresh_and_image_cache_settings_endpoints(self):
+        handler = self._handler()
+        image_store(self.config, "m1", "Primary", 260, "image/jpeg", b"a")
+        image_store(self.config, "m1", "Backdrop", 1200, "image/jpeg", b"b")
+        image_store(self.config, "m2", "Primary", 260, "image/jpeg", b"c")
+        handler._setup_needed = lambda: False
+        handler._authorized = lambda: True
+        replies = []
+
+        def post(path, payload):
+            handler.path = path
+            handler._read_json = lambda: payload
+            handler._json = lambda data, status=200, headers=None: replies.append(
+                (data, status)
+            )
+            handler.do_POST()
+            return replies[-1]
+
+        data, status = post("/api/images/refresh", {"scope": "item", "item_id": "m1"})
+        self.assertEqual(status, 200)
+        self.assertEqual(data, {"ok": True, "cleared": 2, "revision": 1})
+        self.assertIsNone(image_lookup(self.config, "m1", "Primary", 260))
+        self.assertEqual(image_lookup(self.config, "m2", "Primary", 260)[1], b"c")
+
+        data, status = post("/api/images/refresh", {"scope": "all"})
+        self.assertEqual(status, 200)
+        self.assertEqual(data, {"ok": True, "cleared": 1, "revision": 2})
+        self.assertIsNone(image_lookup(self.config, "m2", "Primary", 260))
+
+        data, status = post("/api/images/refresh", {"scope": "unknown"})
+        self.assertEqual(status, 400)
+        self.assertEqual(data["error_code"], "invalid_scope")
+
+        data, status = post("/api/images/refresh", {"scope": "item"})
+        self.assertEqual(status, 400)
+        self.assertEqual(data["error_code"], "item_id_required")
+
+        data, status = post("/api/settings/image-cache", {"image_cache_days": 14})
+        self.assertEqual(status, 200)
+        self.assertEqual(data["image_cache_days"], 14)
+        self.assertEqual(rules.load(handler.store).image_cache_days, 14)
+
 
 class RulesTest(unittest.TestCase):
     def setUp(self):
@@ -784,6 +1118,8 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(value.sync_interval_minutes, 15)
         self.assertEqual(value.excluded_libraries, ())
         self.assertEqual(value.excluded_users, ())
+        self.assertEqual(value.excluded_items, ())
+        self.assertEqual(value.image_cache_days, 7)
 
     def test_save_validates_and_deduplicates(self):
         saved = rules.save(self.store, {
@@ -793,6 +1129,8 @@ class RulesTest(unittest.TestCase):
             "sync_interval_minutes": 5,
             "excluded_libraries": ["Фильмы", "Фильмы", " Сериалы "],
             "excluded_users": ["u1", "u1"],
+            "excluded_items": ["m1", "m1", " s1 "],
+            "image_cache_days": 14,
         })
         self.assertEqual(saved.complete_ratio, 0.7)
         self.assertEqual(saved.merge_gap_seconds, 300)
@@ -800,7 +1138,11 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(saved.sync_interval_minutes, 5)
         self.assertEqual(saved.excluded_libraries, ("Фильмы", "Сериалы"))
         self.assertEqual(saved.excluded_users, ("u1",))
+        self.assertEqual(saved.excluded_items, ("m1", "s1"))
         self.assertEqual(rules.load(self.store), saved)
+        self.assertEqual(saved.to_dict()["excluded_items"], ["m1", "s1"])
+        self.assertEqual(saved.image_cache_days, 14)
+        self.assertEqual(saved.to_dict()["image_cache_days"], 14)
 
     def test_values_are_clamped(self):
         saved = rules.save(self.store, {
@@ -808,11 +1150,15 @@ class RulesTest(unittest.TestCase):
             "merge_gap_seconds": 1,
             "min_play_seconds": 99999,
             "sync_interval_minutes": 0,
+            "image_cache_days": 99999,
         })
         self.assertEqual(saved.complete_percent, 50)
         self.assertEqual(saved.merge_gap_seconds, 60)
         self.assertEqual(saved.min_play_seconds, 3600)
         self.assertEqual(saved.sync_interval_minutes, 1)
+        self.assertEqual(saved.image_cache_days, 365)
+        low = rules.save(self.store, {"image_cache_days": 0})
+        self.assertEqual(low.image_cache_days, 1)
 
 
 class RuleEffectsTest(unittest.TestCase):
@@ -861,6 +1207,58 @@ class RuleEffectsTest(unittest.TestCase):
         )
         rules.save(self.store, {"excluded_users": ["u1"]})
         self.assertEqual(self.handler.all_plays(), [])
+
+    def test_excluded_items_remove_movie_episode_and_status_only(self):
+        self.store.execute(
+            "INSERT INTO items(id,name,type,series_id,series_name,run_ticks,updated_at) VALUES"
+            "('s1','Сериал 1','Series',NULL,NULL,1000000000,?),"
+            "('e1','Серия 1','Episode','s1','Сериал 1',1000000000,?),"
+            "('s2','Сериал 2','Series',NULL,NULL,1000000000,?),"
+            "('e2','Серия 2','Episode','s2','Сериал 2',1000000000,?)",
+            (self.now,) * 4,
+        )
+        self.session("u1", "m1", 60)
+        self.session("u1", "e1", 60)
+        self.session("u1", "e2", 60)
+        rules.save(self.store, {"excluded_items": ["m1", "s1"]})
+        self.assertEqual(
+            {p["item_id"] for p in self.handler.all_plays()}, {"e2"}
+        )
+        # Флаг Played из Jellyfin по эпизоду исключённого сериала тоже не считается.
+        self.store.execute(
+            "INSERT INTO user_item_status(user_id,item_id,played,last_played_at,updated_at) "
+            "VALUES('u2','e1',1,?,?)",
+            (self.now, self.now),
+        )
+        self.assertEqual(
+            {(p["user_id"], p["item_id"]) for p in self.handler.all_plays()}, {("u1", "e2")}
+        )
+
+    def test_excluded_items_are_filtered_in_history_and_daily(self):
+        self.session("u1", "m1", 60)
+        self.session("u2", "m2", 60)
+        rules.save(self.store, {"excluded_items": ["m1"]})
+        history = self.handler._history({})
+        self.assertEqual({p["item_id"] for p in history}, {"m2"})
+        daily = self.handler._daily({})
+        self.assertEqual(sum(entry["plays"] for entry in daily), 1)
+
+    def test_excluded_items_are_filtered_in_clients_and_listed(self):
+        self.store.execute(
+            "INSERT INTO session_devices(session_id,user_id,item_id,client,device,"
+            "device_key,started_at,last_seen_at,seconds) VALUES"
+            "(1,'u1','m1','Web','TV','k1',?,?,60),"
+            "(2,'u2','m2','Web','TV','k2',?,?,60)",
+            (self.now, self.now, self.now, self.now),
+        )
+        rules.save(self.store, {"excluded_items": ["m1"]})
+        clients = self.handler._clients({})
+        self.assertEqual(sum(entry["plays"] for entry in clients["clients"]), 1)
+        listed = self.handler._excluded_items()
+        self.assertEqual(listed["excluded"], ["m1"])
+        self.assertEqual(listed["items"][0]["name"], "Фильм 1")
+        self.assertEqual(listed["items"][0]["id"], "m1")
+        self.assertEqual(listed["items"][0]["type"], "Movie")
 
     def test_min_seconds_filters_short_sessions(self):
         self.session("u1", "m1", 2)

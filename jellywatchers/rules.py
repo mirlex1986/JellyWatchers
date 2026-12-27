@@ -17,13 +17,16 @@ DEFAULT_COMPLETE_RATIO = 0.85
 DEFAULT_MERGE_GAP_SECONDS = 900
 DEFAULT_MIN_PLAY_SECONDS = 5
 DEFAULT_SYNC_INTERVAL_MINUTES = 15
+DEFAULT_IMAGE_CACHE_DAYS = 7
 
 KEY_COMPLETE = "rules_complete_ratio"
 KEY_GAP = "rules_merge_gap_seconds"
 KEY_MIN_PLAY = "rules_min_play_seconds"
 KEY_LIBRARIES = "rules_excluded_libraries"
 KEY_USERS = "rules_excluded_users"
+KEY_ITEMS = "rules_excluded_items"
 KEY_SYNC_INTERVAL = "rules_sync_interval_minutes"
+KEY_IMAGE_CACHE_DAYS = "rules_image_cache_days"
 
 
 def _as_float(value: Any, default: float, low: float, high: float) -> float:
@@ -61,8 +64,10 @@ class Rules:
     merge_gap_seconds: int = DEFAULT_MERGE_GAP_SECONDS
     min_play_seconds: int = DEFAULT_MIN_PLAY_SECONDS
     sync_interval_minutes: int = DEFAULT_SYNC_INTERVAL_MINUTES
+    image_cache_days: int = DEFAULT_IMAGE_CACHE_DAYS
     excluded_libraries: tuple[str, ...] = ()
     excluded_users: tuple[str, ...] = ()
+    excluded_items: tuple[str, ...] = ()
 
     @property
     def complete_percent(self) -> int:
@@ -76,8 +81,10 @@ class Rules:
             "merge_gap_minutes": round(self.merge_gap_seconds / 60.0, 1),
             "min_play_seconds": self.min_play_seconds,
             "sync_interval_minutes": self.sync_interval_minutes,
+            "image_cache_days": self.image_cache_days,
             "excluded_libraries": list(self.excluded_libraries),
             "excluded_users": list(self.excluded_users),
+            "excluded_items": list(self.excluded_items),
         }
 
 
@@ -108,8 +115,12 @@ def load(store: Store, config: Any = None) -> Rules:
         sync_interval_minutes=_as_int(
             meta(KEY_SYNC_INTERVAL), DEFAULT_SYNC_INTERVAL_MINUTES, 1, 1440
         ),
+        image_cache_days=_as_int(
+            meta(KEY_IMAGE_CACHE_DAYS), DEFAULT_IMAGE_CACHE_DAYS, 1, 365
+        ),
         excluded_libraries=_as_list(meta(KEY_LIBRARIES)),
         excluded_users=_as_list(meta(KEY_USERS)),
+        excluded_items=_as_list(meta(KEY_ITEMS)),
     )
 
 
@@ -154,20 +165,29 @@ def save(store: Store, payload: dict, config: Any = None) -> Rules:
         pick("sync_interval_minutes", "sync_minutes"),
         current.sync_interval_minutes, 1, 1440,
     )
+    image_cache_days = _as_int(
+        pick("image_cache_days", "image_cache_ttl_days"),
+        current.image_cache_days, 1, 365,
+    )
     libraries = _as_list(pick("excluded_libraries", "libraries", current.excluded_libraries))
     users = _as_list(pick("excluded_users", "users", current.excluded_users))
+    items = _as_list(pick("excluded_items", "items", current.excluded_items))
 
     store.set_meta(KEY_COMPLETE, str(percent))
     store.set_meta(KEY_GAP, str(gap))
     store.set_meta(KEY_MIN_PLAY, str(min_play))
     store.set_meta(KEY_SYNC_INTERVAL, str(sync_interval))
+    store.set_meta(KEY_IMAGE_CACHE_DAYS, str(image_cache_days))
     store.set_meta(KEY_LIBRARIES, json.dumps(list(libraries), ensure_ascii=False))
     store.set_meta(KEY_USERS, json.dumps(list(users), ensure_ascii=False))
+    store.set_meta(KEY_ITEMS, json.dumps(list(items), ensure_ascii=False))
     return Rules(
         complete_ratio=percent / 100.0,
         merge_gap_seconds=gap,
         min_play_seconds=min_play,
         sync_interval_minutes=sync_interval,
+        image_cache_days=image_cache_days,
         excluded_libraries=libraries,
         excluded_users=users,
+        excluded_items=items,
     )

@@ -90,6 +90,52 @@ class JellyfinClient:
         except (URLError, TimeoutError) as exc:
             raise JellyfinError(f"Не удалось получить {path}: {exc}") from exc
 
+    def get_image(self, path: str, params: dict | None = None,
+                  validators: dict | None = None) -> dict:
+        """Запрос картинки с поддержкой условного GET (Last-Modified/ETag).
+
+        Возвращает словарь со status, content_type, body, etag, last_modified.
+        Для 304 тело пустое. Для 404 возвращает status=404 без исключения.
+        """
+        url = self.base_url + path
+        if params:
+            url += "?" + urlencode(params)
+        headers = self._headers()
+        for name, value in (validators or {}).items():
+            if value:
+                headers[str(name)] = str(value)
+        request = Request(url, headers=headers, method="GET")
+        try:
+            with urlopen(request, timeout=self.timeout) as response:
+                return {
+                    "status": int(getattr(response, "status", 200) or 200),
+                    "content_type": response.headers.get("Content-Type", "image/jpeg"),
+                    "body": response.read(),
+                    "etag": response.headers.get("ETag", "") or "",
+                    "last_modified": response.headers.get("Last-Modified", "") or "",
+                }
+        except HTTPError as exc:
+            if exc.code == 304:
+                return {
+                    "status": 304,
+                    "content_type": "",
+                    "body": b"",
+                    "etag": exc.headers.get("ETag", "") or "",
+                    "last_modified": exc.headers.get("Last-Modified", "") or "",
+                }
+            if exc.code == 404:
+                return {
+                    "status": 404,
+                    "content_type": "",
+                    "body": b"",
+                    "etag": "",
+                    "last_modified": "",
+                }
+            body = exc.read().decode("utf-8", errors="replace")[:200]
+            raise JellyfinError(f"Jellyfin HTTP {exc.code}: {body}") from exc
+        except (URLError, TimeoutError) as exc:
+            raise JellyfinError(f"Не удалось получить {path}: {exc}") from exc
+
     def info(self) -> dict:
         return self.get("/System/Info")
 

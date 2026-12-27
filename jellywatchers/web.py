@@ -88,6 +88,7 @@ a{color:inherit;text-decoration:none}
 .settings-note{color:var(--muted);font-size:11px;line-height:1.5;display:block}
 a.settings-note{color:var(--accent2);margin-top:4px}
 .settings-modal{width:min(720px,96vw)}
+.mobile-page-settings{display:none}
 .theme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
 .theme-opt{display:block;padding:0;border:2px solid var(--line);background:var(--panel2);
   border-radius:12px;overflow:hidden;text-align:left;transition:border-color .15s,transform .12s}
@@ -128,6 +129,10 @@ a.settings-note{color:var(--accent2);margin-top:4px}
 .rule-list input{accent-color:var(--accent)}
 .rule-actions{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
 .rule-status{font-size:11px;color:var(--muted)}
+.rule-items{margin-top:12px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px}
+.rule-items h4{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
+.rule-item-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 2px;font-size:12px}
+.rule-item-row .sub{color:var(--muted);font-size:10px}
 @media(max-width:600px){.rule-grid,.rule-lists{grid-template-columns:1fr}}
 .actor-photo{position:relative;border-radius:6px;overflow:hidden;
   background:linear-gradient(145deg,var(--panel2),var(--line));display:grid;place-items:center;
@@ -221,6 +226,10 @@ body.library-page-on .library-page{display:block}
 .lib-card .lib-name{font-size:12px;font-weight:700;line-height:1.3;margin-top:7px;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .lib-card .lib-meta{font-size:10px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-card.excluded .poster{opacity:.72}
+.lib-badge-excl{position:absolute;top:7px;left:7px;z-index:2;padding:3px 7px;border-radius:6px;
+  font-size:8px;font-weight:800;letter-spacing:.4px;background:#3d1f18;color:#ffb9a6;max-width:70%;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lib-section{margin-top:20px}
 .lib-section h3{font-size:14px;margin:0 0 9px}
 .lib-people{display:flex;gap:8px;flex-wrap:wrap}
@@ -591,6 +600,8 @@ select{background:var(--panel);color:var(--text);border:1px solid var(--line);bo
 .pcard .t{font-size:11px;font-weight:700;line-height:1.25;display:-webkit-box;
           -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pcard .s{font-size:10px;color:#cfd7e3;margin-top:3px;white-space:nowrap}
+.pcard .s.role{white-space:normal;color:#ffd98a;line-height:1.25;display:-webkit-box;
+               -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .badge-miss{position:absolute;top:7px;right:7px;z-index:2;padding:3px 7px;border-radius:6px;
             background:rgba(20,10,8,.86);border:1px solid #8a4132;color:#ffb9a6;font-size:9px;
             font-weight:700;letter-spacing:.2px;white-space:nowrap}
@@ -730,6 +741,7 @@ select{background:var(--panel);color:var(--text);border:1px solid var(--line);bo
   .topbar h1{grid-area:title;font-size:20px;min-width:0}
   .topbar .spacer{display:none}
   .topbar .status,.topbar .settings-wrap{display:none}
+  .mobile-page-settings{display:block}
   .topbar .status.err{display:block;grid-area:meta;order:0;white-space:normal;
                       font-size:11px;line-height:1.35;color:#fca5a5}
   .topbar-filters{grid-area:filters;display:flex;gap:8px;min-width:0}
@@ -1120,13 +1132,15 @@ select{background:var(--panel);color:var(--text);border:1px solid var(--line);bo
       <div class="sec-head sub" style="margin-top:18px"><h3>Тема оформления</h3></div>
       <div class="theme-grid" id="themeGrid"></div>
       <div class="theme-hint">Выбор сохраняется в этом браузере</div>
-      <div class="sec-head sub" style="margin-top:18px"><h3>Блоки на главной</h3>
-        <span class="spacer"></span>
-        <button class="linkbtn" onclick="resetBlocks()">Сбросить</button>
+      <div class="mobile-page-settings">
+        <div class="sec-head sub" style="margin-top:18px"><h3>Блоки на главной</h3>
+          <span class="spacer"></span>
+          <button class="linkbtn" onclick="resetBlocks()">Сбросить</button>
+        </div>
+        <div id="modalBlockToggles"></div>
       </div>
-      <div id="modalBlockToggles"></div>
       <div class="sec-head sub" style="margin-top:18px"><h3>Пороги и исключения</h3></div>
-      <div class="settings-note">Влияет на все блоки: порог «досмотрено», окно объединения сессий, минимальную длительность и скрытые библиотеки/зрители.</div>
+      <div class="settings-note">Влияет на все блоки: порог «досмотрено», окно объединения сессий, минимальную длительность и скрытые библиотеки/зрители/элементы.</div>
       <div class="rule-grid">
         <div class="rule-field"><label for="ruleComplete">Досмотрено, %</label>
           <input id="ruleComplete" type="number" min="50" max="100" step="1"></div>
@@ -1139,6 +1153,7 @@ select{background:var(--panel);color:var(--text);border:1px solid var(--line);bo
         <div class="rule-list"><h4>Исключить библиотеки</h4><div id="ruleLibraries"></div></div>
         <div class="rule-list"><h4>Исключить пользователей</h4><div id="ruleUsers"></div></div>
       </div>
+      <div class="rule-items"><h4>Исключённые элементы</h4><div id="ruleItems"></div></div>
       <div class="rule-actions"><button class="linkbtn" onclick="saveRules()">Сохранить</button>
         <span class="rule-status" id="ruleStatus"></span></div>
       <div class="sec-head sub" style="margin-top:18px"><h3>Синхронизация</h3></div>
@@ -1149,6 +1164,17 @@ select{background:var(--panel);color:var(--text);border:1px solid var(--line);bo
       </div>
       <div class="rule-actions"><button class="linkbtn" onclick="saveSyncInterval()">Сохранить</button>
         <span class="rule-status" id="syncStatus"></span></div>
+      <div class="sec-head sub" style="margin-top:18px"><h3>Кэш изображений</h3></div>
+      <div class="settings-note">Постеры, бэкдропы и аватары перепроверяются в Jellyfin по истечении срока и обновляются, если картинка изменилась.</div>
+      <div class="rule-grid">
+        <div class="rule-field"><label for="ruleImageDays">Перепроверять раз в, дней</label>
+          <input id="ruleImageDays" type="number" min="1" max="365" step="1"></div>
+      </div>
+      <div class="rule-actions">
+        <button class="linkbtn" onclick="saveImageCacheDays()">Сохранить</button>
+        <button class="linkbtn" onclick="refreshImageCache()">Обновить кэш изображений</button>
+        <span class="rule-status" id="imageCacheStatus"></span>
+      </div>
       <div class="sec-head sub" style="margin-top:18px"><h3>Резервные копии</h3></div>
       <div class="backup-row">
         <select id="backupInterval" onchange="saveBackupInterval()" aria-label="Периодичность резервных копий">
@@ -1175,6 +1201,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const JW=window.JW_I18N||{lang:'ru',selected:'auto',status:''};
 const LANG=JW.lang==='en'?'en':'ru';
+let _imgRev=String(JW.image_rev||'0');
 function renderAppVersion(){
   const label='JellyWatchers'+(JW.app_version?' v'+JW.app_version:'');
   if($('appVersion'))$('appVersion').textContent=label;
@@ -1296,8 +1323,8 @@ const humanHours=v=>{const n=Math.round((Number(v)||0)*60);if(n<=0)return '0 м�
 const shortHours=v=>{const n=Math.round((Number(v)||0)*60);if(n<=0)return '0м';
   const d=Math.floor(n/1440),h=Math.floor(n%1440/60),m=n%60;
   if(d)return `${d}д${h?` ${h}ч`:''}`;if(h)return m?`${h}ч ${m}м`:`${h}ч`;return `${m}м`};
-const itemImg=(id,w=300,type='Primary')=>`/api/image/item/${encodeURIComponent(id)}?type=${type}&width=${w}`;
-const userImg=(id,w=96)=>`/api/image/user/${encodeURIComponent(id)}?width=${w}`;
+const itemImg=(id,w=300,type='Primary')=>`/api/image/item/${encodeURIComponent(id)}?type=${type}&width=${w}&v=${encodeURIComponent(_imgRev)}`;
+const userImg=(id,w=96)=>`/api/image/user/${encodeURIComponent(id)}?width=${w}&v=${encodeURIComponent(_imgRev)}`;
 const missing='onerror="this.classList.add(\'miss\')"';
 const missBadge=r=>r.missing?'<span class="badge-miss" title="Элемент удалён из медиатеки Jellyfin">НЕТ В МЕДИАТЕКЕ</span>':'';
 const viewTags=r=>`${r.segments>1?`<span class="tag seg" title="Объединено из отрезков">${r.segments} отрезка</span>`:''}${r.known_runtime&&!r.complete?'<span class="tag incomplete" title="Просмотр не завершён">недосмотрено</span>':''}`;
@@ -1418,20 +1445,42 @@ function ruleChecks(id,rows,label){
 function checkedRules(id){
   return [...$(id).querySelectorAll('input:checked')].map(x=>x.value);
 }
+let _excludedItems=[];
+function renderExcludedItems(){
+  const el=$('ruleItems');if(!el)return;
+  if(!_excludedItems.length){el.innerHTML='<span class="sub">Пока ничего не исключено</span>';return}
+  el.innerHTML=_excludedItems.map(it=>{
+    const kind=it.type==='Series'?'Сериал':it.type==='Episode'?'Эпизод':it.type==='Movie'?'Фильм':'';
+    return `<div class="rule-item-row">
+    <span>${esc(it.name||it.id)}${kind?` <span class="sub">· ${kind}</span>`:''}${it.missing?' <span class="sub">· нет в медиатеке</span>':''}</span>
+    <button class="linkbtn" onclick="removeExcludedItem('${esc(it.id)}')">Вернуть</button></div>`}).join('');
+}
+async function removeExcludedItem(id){
+  _excludedItems=_excludedItems.filter(x=>x.id!==id);
+  try{
+    await postJson('/api/settings/rules',{excluded_items:_excludedItems.map(x=>x.id)});
+    renderExcludedItems();
+    if(document.body.classList.contains('library-page-on'))loadLibrary();else loadAll();
+  }catch(e){$('ruleStatus').textContent='Не сохранилось: '+e.message;loadRules();}
+}
 async function loadRules(){
   if(!$('ruleComplete'))return;
   try{
-    const [r,f]=await Promise.all([api('/api/settings/rules'),api('/api/history/filters')]);
+    const [r,f,ex]=await Promise.all([
+      api('/api/settings/rules'),api('/api/history/filters'),api('/api/settings/excluded-items')]);
     $('ruleComplete').value=String(r.complete_percent);
     $('ruleGap').value=String(Math.round(r.merge_gap_seconds/60));
     $('ruleMin').value=String(r.min_play_seconds);
     if($('ruleSyncInterval'))$('ruleSyncInterval').value=String(r.sync_interval_minutes??15);
+    if($('ruleImageDays'))$('ruleImageDays').value=String(r.image_cache_days??7);
     ruleChecks('ruleLibraries',f.libraries||[]);
     ruleChecks('ruleUsers',f.users||[]);
     for(const id of ['ruleLibraries','ruleUsers']){
       const excluded=id==='ruleLibraries'?r.excluded_libraries:r.excluded_users;
       $(id).querySelectorAll('input').forEach(cb=>{cb.checked=excluded.includes(cb.value)});
     }
+    _excludedItems=ex.items||[];
+    renderExcludedItems();
     $('ruleStatus').textContent='';
   }catch(e){$('ruleStatus').textContent='Не удалось загрузить'}
 }
@@ -1441,8 +1490,10 @@ async function saveRules(){
     merge_gap_minutes:Number($('ruleGap').value),
     min_play_seconds:Number($('ruleMin').value),
     sync_interval_minutes:Number($('ruleSyncInterval').value),
+    image_cache_days:Number($('ruleImageDays').value),
     excluded_libraries:checkedRules('ruleLibraries'),
     excluded_users:checkedRules('ruleUsers'),
+    excluded_items:_excludedItems.map(x=>x.id),
   };
   $('ruleStatus').textContent='Сохраняю…';
   try{
@@ -1461,6 +1512,28 @@ async function saveSyncInterval(){
     $('ruleSyncInterval').value=String(r.sync_interval_minutes);
     status.textContent=`Сохранено: каждые ${r.sync_interval_minutes} мин`;
   }catch(e){status.textContent='Не сохранилось: '+e.message}
+}
+async function saveImageCacheDays(){
+  const status=$('imageCacheStatus');
+  const days=Number($('ruleImageDays').value);
+  if(!Number.isInteger(days)||days<1||days>365){status.textContent='Укажите число дней от 1 до 365';return}
+  status.textContent='Сохраняю…';
+  try{
+    const r=await postJson('/api/settings/rules',{image_cache_days:days});
+    $('ruleImageDays').value=String(r.image_cache_days);
+    status.textContent='Сохранено';
+  }catch(e){status.textContent='Не сохранилось: '+e.message}
+}
+async function refreshImageCache(){
+  if(!confirm('Очистить кэш изображений и загрузить постеры заново?'))return;
+  const status=$('imageCacheStatus');
+  status.textContent='Обновляю…';
+  try{
+    const r=await postJson('/api/images/refresh',{scope:'all'});
+    _imgRev=String(r.revision??_imgRev);
+    status.textContent='Кэш изображений обновлён';
+    if(document.body.classList.contains('library-page-on'))loadLibrary();else loadAll();
+  }catch(e){status.textContent='Не удалось: '+e.message}
 }
 async function loadBackupSettings(){
   if(!$('backupInterval'))return;
@@ -1787,10 +1860,11 @@ function renderLibrary(data){
     if(r.library)meta.push(r.library);
     const watchers=r.watchers?`${r.watchers} ${plural(r.watchers,'зритель','зрителя','зрителей')}`:'Никто не смотрел';
     const progress=r.type==='Series'&&r.total_episodes?`${r.episodes_watched||0}/${r.total_episodes}`:'';
-    return `<div class="lib-card ${r.missing?'deleted':''}" onclick="showLibraryItem('${esc(r.id)}')">
+    return `<div class="lib-card ${r.missing?'deleted':''} ${r.excluded?'excluded':''}" onclick="showLibraryItem('${esc(r.id)}')">
       <div class="poster">
         <img src="${itemImg(r.id,300)}" ${missing} alt="">
         ${r.missing?'<span class="badge-miss">НЕТ В МЕДИАТЕКЕ</span>':''}
+        ${r.excluded?'<span class="lib-badge-excl" title="Просмотры не учитываются в статистике">ИСКЛЮЧЁН</span>':''}
         <span class="lib-watch ${r.watchers?'watched':'unwatched'}">${esc(watchers)}</span>
         ${progress?`<span class="lib-progress">${esc(progress)}</span>`:''}
       </div>
@@ -1830,6 +1904,7 @@ async function showLibraryItem(id,opts){
     const jf=d.jellyfin_url||window._jellyfinUrl||'';
     if(jf&&!(opts&&opts.hideJellyfin))html+=`<div class="meta-line"><a href="${esc(jf)}/web/index.html#/details?id=${encodeURIComponent(it.id)}" target="_blank" rel="noopener">Открыть в Jellyfin ↗</a></div>`;
     if(it.missing)html+='<div class="empty" style="margin-top:12px">Элемент удалён из медиатеки Jellyfin — остались только метаданные и история.</div>';
+    html+=`<div class="meta-line"><button class="linkbtn" onclick="toggleLibraryExcluded('${esc(it.id)}',${it.excluded?'true':'false'})">${it.excluded?'Учитывать в статистике':'Не учитывать в статистике'}</button>${it.excluded?' <span class="tag miss">Исключён из статистики</span>':''}${!it.missing?` <button class="linkbtn" onclick="refreshLibraryImage('${esc(it.id)}')">Обновить постер</button>`:''}</div>`;
     if(it.overview)html+=`<p class="overview">${esc(it.overview)}</p>`;
     html+='<div class="lib-section"><h3>Кто смотрел</h3>';
     if(!d.watchers.length)html+='<div class="empty">Никто ещё не смотрел</div>';
@@ -1869,13 +1944,31 @@ async function showLibraryItem(id,opts){
     }
     if(d.cast&&d.cast.length){
       html+='<div class="lib-section"><h3>В ролях</h3><div class="lib-people">'+d.cast.map(p=>
-        `<div class="lib-person"><img src="/api/image/person/${encodeURIComponent(p.id)}?width=96" ${missing} alt=""><div><div>${esc(p.name)}</div>${p.role?`<div class="role">${esc(p.role)}</div>`:''}</div></div>`).join('')+'</div></div>';
+        `<div class="lib-person"><img src="${personImg(p.id,96)}" ${missing} alt=""><div><div>${esc(p.name)}</div>${p.role?`<div class="role">${esc(p.role)}</div>`:''}</div></div>`).join('')+'</div></div>';
     }
     html+='<div class="lib-section"><h3>Сессии</h3><div class="hist">'+
       ((d.sessions||[]).map(s=>sessionRow(s,true)).join('')||'<div class="empty">Сессий нет</div>')+'</div></div>';
     $('mcontent').innerHTML=html;
     $('overlay').classList.remove('hidden');
   }catch(e){alert('Ошибка деталей: '+e.message)}
+}
+async function toggleLibraryExcluded(id, excluded){
+  try{
+    const r=await api('/api/settings/rules');
+    const ids=new Set(r.excluded_items||[]);
+    if(excluded)ids.delete(id);else ids.add(id);
+    await postJson('/api/settings/rules',{excluded_items:[...ids]});
+    await showLibraryItem(id);
+    if(document.body.classList.contains('library-page-on'))loadLibrary();else loadAll();
+  }catch(e){alert('Не сохранилось: '+e.message)}
+}
+async function refreshLibraryImage(id){
+  try{
+    const r=await postJson('/api/images/refresh',{scope:'item',item_id:id});
+    _imgRev=String(r.revision??_imgRev);
+    await showLibraryItem(id);
+    if(document.body.classList.contains('library-page-on'))loadLibrary();else loadAll();
+  }catch(e){alert('Не удалось обновить постер: '+e.message)}
 }
 
 async function loadServer(){
@@ -2171,7 +2264,7 @@ function renderGenres(rows){
 }
 function toggleGenres(){_genresExpanded=!_genresExpanded;renderGenres(window._genres||[])}
 
-const actorImg=id=>`/api/image/person/${encodeURIComponent(id)}?width=160`;
+const actorImg=(id,w=160)=>`/api/image/person/${encodeURIComponent(id)}?width=${w}&v=${encodeURIComponent(_imgRev)}`;
 function actorCard(r,uid,global){
   const n=Number(r.titles ?? r.plays)||0,u=Number(r.users)||0;
   const label=`${n} ${plural(n,'тайтл','тайтла','тайтлов')}`;
@@ -2240,7 +2333,7 @@ function initStripHints(){
 }
 window.addEventListener('resize',()=>requestAnimationFrame(initStripHints));
 
-const personImg=id=>`/api/image/person/${encodeURIComponent(id)}?width=160`;
+const personImg=(id,w=160)=>`/api/image/person/${encodeURIComponent(id)}?width=${w}&v=${encodeURIComponent(_imgRev)}`;
 async function loadDupBanner(){
   const b=$('dupBanner');if(!b)return;
   try{
@@ -2469,6 +2562,7 @@ function posterCard(r,isSeries,userView){
     ?`closeList();showSeries('${esc(r.series_name||r.item_name)}')`
     :`closeList();showDetail('item','${esc(r.item_id)}')`;
   const sub=userView?'':`${esc(r.viewers)} зрит. · ${dateRu(r.last_played)}`;
+  const roleText=(r.roles||[]).filter(Boolean).join(', ');
   const tip=userView?''
     :(isSeries?` title="${esc(r.episodes||0)} просмотренных эпизодов · ${shortHours(r.hours)}"`
               :` title="${shortHours(r.hours)}"`);
@@ -2476,6 +2570,7 @@ function posterCard(r,isSeries,userView){
     ${missBadge(r)}<div class="ph">${esc((r.item_name||'?').charAt(0).toUpperCase())}</div>
     <img src="${itemImg(r.item_id,260)}" ${missing} alt="">
     <div class="shade"><div class="t">${esc(r.item_name||'')}</div>
+      ${roleText?`<div class="s role" title="Роль: ${esc(roleText)}">Роль: ${esc(roleText)}</div>`:''}
       ${sub?`<div class="s">${sub}</div>`:''}</div></div>`;
 }
 function titleCard(r,isSeries){
