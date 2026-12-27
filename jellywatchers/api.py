@@ -1323,7 +1323,7 @@ class Handler(BaseHTTPRequestHandler):
         match = self.SERIES_RE.match(name or "")
         return match.group(1).strip() if match else (name or "")
 
-    def _items(self, query: dict) -> list[dict]:
+    def _items(self, query: dict, *, require_complete_series: bool = True) -> list[dict]:
         days = self._days(query)
         limit = self._param_int(query, "limit", 10, 1, 100)
         kind = (query.get("kind") or [""])[0]
@@ -1470,9 +1470,14 @@ class Handler(BaseHTTPRequestHandler):
             qualifying = set()
             for uid in entry["viewers"]:
                 if entry["kind"] == "series":
-                    status = series_status.get((uid, entry.get("series_id") or ""))
-                    # Сериал попадает в топ, только когда просмотрены все серии.
-                    ok = bool(status) and int(status["unplayed_count"]) == 0
+                    if require_complete_series:
+                        status = series_status.get((uid, entry.get("series_id") or ""))
+                        # Сериал попадает в топ, только когда просмотрены все серии.
+                        ok = bool(status) and int(status["unplayed_count"]) == 0
+                    else:
+                        # В карточке актёра показываем все тайтлы, которые
+                        # учитываются в его топе, включая начатые сериалы.
+                        ok = True
                 elif entry["kind"] == "movie":
                     ok = (
                         entry["user_complete"].get(uid, False)
@@ -1904,7 +1909,7 @@ class Handler(BaseHTTPRequestHandler):
         sub = dict(query)
         sub["watched_only"] = ["1"]
         sub["limit"] = [str(self._param_int(query, "limit", 100, 1, 100))]
-        return self._items(sub)
+        return self._items(sub, require_complete_series=False)
 
     def _actor_people(self) -> dict:
         people, aliases, canonical = self._people_index()

@@ -653,6 +653,23 @@ class ActorTopTest(unittest.TestCase):
         items = self.handler._actor_items({"person_id": ["p1"], "limit": ["100"]})
         self.assertEqual([row["item_name"] for row in items], ["Сериал"])
 
+    def test_actor_items_include_partially_watched_series(self):
+        self.item("e1", "S01E01", "Episode", "s1", "Сериал")
+        self.item("e2", "S01E02", "Episode", "s1", "Сериал")
+        self.person("p1", "Владимир Вдовиченков")
+        self.cast("e1", "p1")
+        self.played("u1", "e1")
+        self.store.execute(
+            "INSERT INTO series_user_status(user_id,series_id,played,unplayed_count,"
+            "last_played_at,updated_at) VALUES('u1','s1',0,1,?,?)",
+            (self.now, self.now),
+        )
+        rows = self.handler._actors({})
+        self.assertEqual(rows[0]["titles"], 1)
+        items = self.handler._actor_items({"person_id": ["p1"], "limit": ["100"]})
+        self.assertEqual([row["item_name"] for row in items], ["Сериал"])
+        self.assertEqual(items[0]["plays"], 1)
+
     def test_global_and_user_actor_tops_differ(self):
         for item_id in ("m1", "m2"):
             self.item(item_id, item_id)
