@@ -1536,6 +1536,10 @@ class Handler(BaseHTTPRequestHandler):
                     },
                 )
             entry["plays"] += 1
+            entry["genres_raw"] = entry.get("genres_raw") or info.get("genres")
+            entry["production_year"] = (
+                entry.get("production_year") or info.get("production_year")
+            )
             entry["hours"] += view["played_seconds"] / 3600.0
             entry["missing"] = 1 if (entry["missing"] and view["missing"]) else 0
             started = view.get("started_at") or ""
@@ -2452,7 +2456,15 @@ class Handler(BaseHTTPRequestHandler):
         ]
         meta = {
             row["id"]: row
-            for row in self.store.query("SELECT id, series_id, series_name FROM items")
+            for row in self.store.query(
+                "SELECT id, series_id, series_name, genres, production_year FROM items"
+            )
+        }
+        catalog_meta = {
+            row["id"]: row
+            for row in self.store.query(
+                "SELECT id, series_id, series_name, genres, production_year FROM catalog_items"
+            )
         }
         series_ids = {
             (row["series_name"] or "").strip().casefold(): row["series_id"]
@@ -2497,6 +2509,8 @@ class Handler(BaseHTTPRequestHandler):
                         "last_played": "",
                         "any_complete": False,
                         "known_incomplete": False,
+                        "genres_raw": None,
+                        "production_year": None,
                     },
                 )
             else:
@@ -2514,6 +2528,8 @@ class Handler(BaseHTTPRequestHandler):
                         "last_played": "",
                         "any_complete": False,
                         "known_incomplete": False,
+                        "genres_raw": None,
+                        "production_year": None,
                     },
                 )
             entry["plays"] += 1
@@ -2534,7 +2550,8 @@ class Handler(BaseHTTPRequestHandler):
             if last > entry["last_played"]:
                 entry["last_played"] = last
         watched: list[dict] = []
-        for entry in titles_map.values():
+        watched_keys: set[str] = set()
+        for key, entry in titles_map.items():
             any_complete = entry.pop("any_complete", False)
             known_incomplete = entry.pop("known_incomplete", False)
             if entry["kind"] == "series":
@@ -2546,6 +2563,82 @@ class Handler(BaseHTTPRequestHandler):
                 ok = False
             if ok:
                 watched.append(entry)
+                watched_keys.add(key)
+
+        def completion_of(entries: list[tuple[str, dict]]) -> dict:
+            total = len(entries)
+            done = sum(1 for key, _ in entries if key in watched_keys)
+            return {
+                "completed": done,
+                "total": total,
+                "percent": round(done * 100.0 / total, 1) if total else 0.0,
+            }
+
+        all_entries = list(titles_map.items())
+        completion = completion_of(all_entries)
+        completion["movies"] = completion_of(
+            [(key, entry) for key, entry in all_entries if entry["kind"] == "movie"]
+        )
+        completion["series"] = completion_of(
+            [(key, entry) for key, entry in all_entries if entry["kind"] == "series"]
+        )
+
+        genre_counts: dict[str, int] = {}
+        genre_names: dict[str, str] = {}
+        decade_counts: dict[int, int] = {}
+        for entry in titles_map.values():
+            if entry["kind"] == "series":
+                series_id = entry.get("series_id") or ""
+                info = (
+                    meta.get(series_id)
+                    or catalog_meta.get(series_id)
+                    or {}
+                )
+            else:
+                item_id = entry.get("item_id") or ""
+                info = meta.get(item_id) or catalog_meta.get(item_id) or {}
+            genres_raw = info.get("genres") or entry.get("genres_raw")
+            seen_genres: set[str] = set()
+            for genre in self._genres_of(genres_raw):
+                gkey = genre.casefold()
+                if not gkey or gkey in seen_genres:
+                    continue
+                seen_genres.add(gkey)
+                genre_names.setdefault(gkey, genre)
+                genre_counts[gkey] = genre_counts.get(gkey, 0) + 1
+            year = info.get("production_year") or entry.get("production_year")
+            try:
+                year_value = int(year)
+            except (TypeError, ValueError):
+                year_value = 0
+            if 1800 <= year_value <= 2200:
+                decade = (year_value // 10) * 10
+                decade_counts[decade] = decade_counts.get(decade, 0) + 1
+
+        total_titles = len(titles_map) or 1
+        favorite_genres = [
+            {
+                "genre": genre_names[key],
+                "titles": count,
+                "share": round(count * 100.0 / total_titles, 1),
+            }
+            for key, count in sorted(
+                genre_counts.items(), key=lambda pair: (-pair[1], genre_names[pair[0]])
+            )[:8]
+        ]
+        favorite_decades = [
+            {
+                "decade": decade,
+                "titles": count,
+                "share": round(count * 100.0 / total_titles, 1),
+            }
+            for decade, count in sorted(decade_counts.items(), key=lambda pair: (-pair[1], -pair[0]))[:8]
+        ]
+        last_activity = max(
+            (entry.get("last_played") or "" for entry in titles_map.values()),
+            default="",
+        )
+
         titles = sorted(
             watched, key=lambda e: e.get("last_played") or "", reverse=True
         )[:200]
@@ -2553,6 +2646,9 @@ class Handler(BaseHTTPRequestHandler):
             entry["hours"] = round(entry["hours"], 2)
             if entry["kind"] == "series":
                 entry["episodes"] = entry["plays"]
+        for entry in titles_map.values():
+            entry.pop("genres_raw", None)
+            entry.pop("production_year", None)
         sessions = sorted(plays, key=lambda v: v.get("started_at") or "", reverse=True)
         actor_plays = [p for p in plays if self._is_watched(p)]
         actors = self._actor_rows(actor_plays, 10)
@@ -2567,6 +2663,10 @@ class Handler(BaseHTTPRequestHandler):
             "time_coverage_pct": round(timed_plays * 100.0 / total_plays, 1) if total_plays else 0.0,
             "watch_hours": round(sum(v["played_seconds"] for v in plays) / 3600.0, 2),
             "titles_count": len(titles),
+            "completion": completion,
+            "last_activity": last_activity,
+            "favorite_genres": favorite_genres,
+            "favorite_decades": favorite_decades,
             "movies": [e for e in titles if e["kind"] == "movie"],
             "series": [e for e in titles if e["kind"] == "series"],
             "actors": actors,

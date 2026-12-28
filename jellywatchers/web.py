@@ -688,6 +688,16 @@ select{background:var(--panel);color:var(--text);border:1px solid var(--line);bo
 .mstats{display:flex;flex-wrap:wrap;gap:12px 26px;margin:16px 0 22px;color:var(--muted);font-size:12px}
 .mstats b{display:block;color:var(--text);font-size:20px}
 .mstats .mnote{display:block;font-size:10px;color:var(--muted);margin-top:2px;white-space:nowrap}
+.taste-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 22px}
+.taste-box{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.taste-title{font-size:12px;font-weight:650;color:var(--text);margin-bottom:9px}
+.taste-row{display:grid;grid-template-columns:minmax(70px,120px) minmax(0,1fr) 42px;gap:8px;
+  align-items:center;padding:3px 0;font-size:11px}
+.taste-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.taste-bar{height:6px;border-radius:4px;background:var(--panel);overflow:hidden}
+.taste-bar i{display:block;height:100%;border-radius:4px;background:var(--accent)}
+.taste-val{text-align:right;color:var(--accent);font-variant-numeric:tabular-nums}
+@media(max-width:700px){.taste-grid{grid-template-columns:1fr}}
 .hidden{display:none!important}
 /* нижняя шторка «Ещё» на мобильных */
 .sheet-overlay{align-items:flex-end;padding:0}
@@ -2294,6 +2304,26 @@ function renderUserActors(rows){
     :'<div class="empty">Нет данных</div>';
   requestAnimationFrame(initStripHints);
 }
+function decadeLabel(y){return LANG==='en'?`${y}s`:`${y}-е`}
+function renderUserTastes(genres,decades){
+  const render=(id,rows,label)=>{
+    const el=$(id);if(!el)return;
+    if(!rows||!rows.length){el.innerHTML='<div class="empty">Нет данных</div>';return}
+    const list=rows.slice(0,6);
+    const max=Math.max(...list.map(r=>Number(r.titles)||0),1);
+    el.innerHTML=list.map(r=>{
+      const name=label?label(r):cap(r.genre);
+      const w=Math.max(2,(Number(r.titles)||0)/max*100);
+      return `<div class="taste-row" title="${esc(name)}: ${esc(r.titles)} тайтлов · ${esc(r.share)}%">
+        <span class="taste-name">${esc(name)}</span>
+        <span class="taste-bar"><i style="width:${w}%"></i></span>
+        <span class="taste-val">${esc(r.share)}%</span>
+      </div>`;
+    }).join('');
+  };
+  render('userGenres',genres,null);
+  render('userDecades',decades,r=>decadeLabel(r.decade));
+}
 function updateStripHint(shell){
   const strip=shell.querySelector('.actor-strip,.title-strip');if(!strip)return;
   const max=strip.scrollWidth-strip.clientWidth;
@@ -2870,15 +2900,23 @@ async function showDetail(kind,id,queryOverride){
     $('mhero').style.background=backdrop?`url('${backdrop}') center/cover`:'linear-gradient(135deg,var(--panel2),var(--panel))';
     const timeNote=isUser&&d.untimed_plays
       ?`<span class="mnote">учтено ${d.timed_plays} из ${d.plays}</span>`:'';
+    const dc=isUser?(d.completion||{}):{};
+    const dcDone=Number(dc.completed)||0,dcTotal=Number(dc.total)||0;
+    const compNote=dcTotal?`<span class="mnote">${dcDone} из ${dcTotal}</span>`:'';
     const itemSize=!isUser?Number((d.item||{}).size_bytes)||0:0;
     $('mstats').innerHTML=isUser
       ?`<div><b>${d.plays}</b>просмотров</div>
         <div title="Суммарное время по просмотрам с известной длительностью"><b>${humanHours(d.watch_hours)}</b>время${timeNote}</div>
-        <div><b>${d.titles_count}</b>тайтлов</div>`
+        <div><b>${d.titles_count}</b>тайтлов</div>
+        <div title="Доля завершённых тайтлов"><b>${Number(dc.percent)||0}%</b>завершено${compNote}</div>
+        <div><b>${isUser?esc(dateRu(d.last_activity)):'—'}</b>последняя активность</div>`
       :`<div><b>${d.plays}</b>просмотров</div><div><b>${d.viewers}</b>зрителей</div>`
         +(itemSize>0?`<div><b>${fmtBytes(itemSize)}</b>размер</div>`:'');
     let html='';
     if(isUser){
+      html+='<div class="sec-head"><h2>Вкусы</h2><small>любимые жанры и десятилетия</small></div>';
+      html+='<div class="taste-grid"><div class="taste-box"><div class="taste-title">Любимые жанры</div><div id="userGenres"></div></div>';
+      html+='<div class="taste-box"><div class="taste-title">Любимые десятилетия</div><div id="userDecades"></div></div></div>';
       html+='<div class="sec-head"><h2>Что смотрел</h2><span class="spacer"></span>';
       html+='<label class="toggle inline"><input type="checkbox" class="user-show-deleted" onchange="setUserShowDeleted(this.checked)"> показывать удалённые</label></div>';
       html+='<div id="userMoviesHead"></div><div class="strip-shell"><div class="title-strip" id="userMovies"></div></div>';
@@ -2917,6 +2955,7 @@ async function showDetail(kind,id,queryOverride){
       window._userMovies=d.movies||[];
       window._userSeries=d.series||[];
       renderUserTitles();
+      renderUserTastes(d.favorite_genres||[],d.favorite_decades||[]);
       renderUserActors(d.actors||[]);
       window._userSessions=d.sessions||[];
       window._userSessionsExpanded=false;

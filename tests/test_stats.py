@@ -1505,3 +1505,93 @@ class ActorDuplicateTest(unittest.TestCase):
         )
         self.assertEqual(handler._actor_rows(handler.all_plays()), [])
         self.assertEqual(handler._actor_items({"person_id": ["p1"]}), [])
+
+
+class UserDetailTest(unittest.TestCase):
+    def setUp(self):
+        self.store = make_store()
+        self.handler = Handler.__new__(Handler)
+        self.handler.store = self.store
+        self.now = iso(utc_now())
+
+    def tearDown(self):
+        self.store.close()
+
+    def item(self, item_id, name, item_type="Movie", series_id=None,
+             series_name=None, genres=None, year=None):
+        self.store.execute(
+            "INSERT INTO items(id,name,type,series_id,series_name,genres,"
+            "production_year,run_ticks,updated_at) VALUES(?,?,?,?,?,?,?,?,?)",
+            (item_id, name, item_type, series_id, series_name,
+             json.dumps(genres, ensure_ascii=False) if genres else None,
+             year, 1_000_000_000, self.now),
+        )
+
+    def catalog(self, item_id, name, item_type, genres=None, year=None):
+        self.store.execute(
+            "INSERT INTO catalog_items(id,name,type,genres,production_year,updated_at) "
+            "VALUES(?,?,?,?,?,?)",
+            (item_id, name, item_type,
+             json.dumps(genres, ensure_ascii=False) if genres else None,
+             year, self.now),
+        )
+
+    def played(self, user_id, item_id):
+        self.store.execute(
+            "INSERT INTO user_item_status(user_id,item_id,played,last_played_at,updated_at) "
+            "VALUES(?,?,1,?,?)",
+            (user_id, item_id, self.now, self.now),
+        )
+
+    def test_user_detail_completion_tastes_and_last_activity(self):
+        self.store.execute(
+            "INSERT INTO users(id,name,updated_at) VALUES(?,?,?)",
+            ("u1", "Алиса", self.now),
+        )
+        self.item("m1", "Старый фильм", genres=["Драма", "Фантастика"], year=1999)
+        self.item("m2", "Новый фильм", genres=["Драма"], year=2021)
+        self.item("e1", "S01E01", "Episode", "s1", "Сериал", year=2011)
+        self.item("e2", "S01E02", "Episode", "s1", "Сериал", year=2011)
+        self.item("e3", "S02E01", "Episode", "s2", "Начатый сериал", year=2004)
+        # Метаданные сериалов берутся из каталога, если в истории их нет.
+        self.catalog("s1", "Сериал", "Series", genres=["Драма"], year=2010)
+        self.catalog("s2", "Начатый сериал", "Series", genres=["Комедия"], year=2004)
+        for item_id in ("m1", "m2", "e1", "e2", "e3"):
+            self.played("u1", item_id)
+        self.store.execute(
+            "INSERT INTO series_user_status(user_id,series_id,played,unplayed_count,"
+            "last_played_at,updated_at) VALUES('u1','s1',1,0,?,?)",
+            (self.now, self.now),
+        )
+        self.store.execute(
+            "INSERT INTO series_user_status(user_id,series_id,played,unplayed_count,"
+            "last_played_at,updated_at) VALUES('u1','s2',0,1,?,?)",
+            (self.now, self.now),
+        )
+
+        detail = self.handler._user_detail({"user_id": ["u1"]})
+        self.assertEqual(detail["completion"]["completed"], 3)
+        self.assertEqual(detail["completion"]["total"], 4)
+        self.assertEqual(detail["completion"]["percent"], 75.0)
+        self.assertEqual(detail["completion"]["movies"]["percent"], 100.0)
+        self.assertEqual(detail["completion"]["series"]["completed"], 1)
+        self.assertEqual(detail["completion"]["series"]["total"], 2)
+        self.assertEqual(detail["last_activity"], self.now)
+        genres = {row["genre"]: row for row in detail["favorite_genres"]}
+        self.assertEqual(genres["Драма"]["titles"], 3)
+        self.assertEqual(genres["Драма"]["share"], 75.0)
+        decades = {row["decade"]: row for row in detail["favorite_decades"]}
+        self.assertEqual(set(decades), {1990, 2000, 2010, 2020})
+        self.assertEqual([row["decade"] for row in detail["favorite_decades"]],
+                         [2020, 2010, 2000, 1990])
+
+    def test_user_detail_without_plays_has_empty_tastes(self):
+        self.store.execute(
+            "INSERT INTO users(id,name,updated_at) VALUES(?,?,?)",
+            ("u2", "Боб", self.now),
+        )
+        detail = self.handler._user_detail({"user_id": ["u2"]})
+        self.assertEqual(detail["completion"]["percent"], 0.0)
+        self.assertEqual(detail["last_activity"], "")
+        self.assertEqual(detail["favorite_genres"], [])
+        self.assertEqual(detail["favorite_decades"], [])
